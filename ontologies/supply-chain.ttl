@@ -1,0 +1,830 @@
+@prefix : <https://example.com/onto/supply-chain/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+<https://example.com/onto/supply-chain/> a owl:Ontology ;
+    dcterms:title "Supply Chain & Manufacturing — Sample Spoke" ;
+    dcterms:description "Deep/complex fixture covering materials, bill-of-materials, organizational roles, logistics, and process. Designed to exercise transitive part-of, inverse-of, cardinality restrictions, and multi-typing against the hub."@en ;
+    owl:versionInfo "0.1.0" .
+
+########################################
+# Top-level things
+########################################
+
+:Thing a owl:Class ;
+    rdfs:label "Thing"@en .
+
+:PhysicalObject a owl:Class ;
+    rdfs:subClassOf :Thing ;
+    rdfs:label "Physical object"@en ;
+    rdfs:comment "A tangible object with mass and spatial extent."@en .
+
+:Agent a owl:Class ;
+    rdfs:subClassOf :Thing ;
+    rdfs:label "Agent"@en ;
+    rdfs:comment "Something capable of action; an actor in a supply chain."@en .
+
+:Event a owl:Class ;
+    rdfs:subClassOf :Thing ;
+    rdfs:label "Event"@en .
+
+:Process a owl:Class ;
+    rdfs:subClassOf :Event ;
+    rdfs:label "Process"@en ;
+    rdfs:comment "A structured sequence of activities that transforms inputs into outputs."@en .
+
+:Location a owl:Class ;
+    rdfs:subClassOf :Thing ;
+    rdfs:label "Location"@en .
+
+########################################
+# Materials taxonomy — deep chain
+########################################
+
+:Material a owl:Class ;
+    rdfs:subClassOf :PhysicalObject ;
+    rdfs:label "Material"@en ;
+    rdfs:comment "Any substance or object used as an input to a manufacturing process."@en .
+
+:RawMaterial a owl:Class ;
+    rdfs:subClassOf :Material ;
+    rdfs:label "Raw material"@en ;
+    rdfs:comment "Unprocessed input extracted or harvested from a natural source."@en .
+
+:Metal a owl:Class ;
+    rdfs:subClassOf :RawMaterial ;
+    rdfs:label "Metal"@en .
+
+:FerrousMetal a owl:Class ;
+    rdfs:subClassOf :Metal ;
+    rdfs:label "Ferrous metal"@en .
+
+:Steel a owl:Class ;
+    rdfs:subClassOf :FerrousMetal ;
+    rdfs:label "Steel"@en .
+
+:StainlessSteel a owl:Class ;
+    rdfs:subClassOf :Steel ;
+    rdfs:label "Stainless steel"@en .
+
+:CarbonSteel a owl:Class ;
+    rdfs:subClassOf :Steel ;
+    rdfs:label "Carbon steel"@en .
+
+:NonFerrousMetal a owl:Class ;
+    rdfs:subClassOf :Metal ;
+    rdfs:label "Non-ferrous metal"@en .
+
+:Aluminum a owl:Class ;
+    rdfs:subClassOf :NonFerrousMetal ;
+    rdfs:label "Aluminum"@en .
+
+:Copper a owl:Class ;
+    rdfs:subClassOf :NonFerrousMetal ;
+    rdfs:label "Copper"@en .
+
+:Polymer a owl:Class ;
+    rdfs:subClassOf :RawMaterial ;
+    rdfs:label "Polymer"@en .
+
+:Thermoplastic a owl:Class ;
+    rdfs:subClassOf :Polymer ;
+    rdfs:label "Thermoplastic"@en .
+
+:Polyethylene a owl:Class ;
+    rdfs:subClassOf :Thermoplastic ;
+    rdfs:label "Polyethylene"@en .
+
+:Polypropylene a owl:Class ;
+    rdfs:subClassOf :Thermoplastic ;
+    rdfs:label "Polypropylene"@en .
+
+:Thermoset a owl:Class ;
+    rdfs:subClassOf :Polymer ;
+    rdfs:label "Thermoset"@en ;
+    owl:disjointWith :Thermoplastic .
+
+:Epoxy a owl:Class ;
+    rdfs:subClassOf :Thermoset ;
+    rdfs:label "Epoxy"@en .
+
+:Ceramic a owl:Class ;
+    rdfs:subClassOf :RawMaterial ;
+    rdfs:label "Ceramic"@en .
+
+########################################
+# Processed / intermediate / finished — deep BOM chain
+########################################
+
+:ProcessedMaterial a owl:Class ;
+    rdfs:subClassOf :Material ;
+    rdfs:label "Processed material"@en ;
+    rdfs:comment "Output of a primary-processing step applied to raw material."@en ;
+    owl:disjointWith :RawMaterial .
+
+:Ingot a owl:Class ;
+    rdfs:subClassOf :ProcessedMaterial ;
+    rdfs:label "Ingot"@en .
+
+:Sheet a owl:Class ;
+    rdfs:subClassOf :ProcessedMaterial ;
+    rdfs:label "Sheet"@en .
+
+:Pellet a owl:Class ;
+    rdfs:subClassOf :ProcessedMaterial ;
+    rdfs:label "Pellet"@en .
+
+:Part a owl:Class ;
+    rdfs:subClassOf :PhysicalObject ;
+    rdfs:label "Part"@en ;
+    rdfs:comment "A discrete manufactured item that may be sold or combined."@en .
+
+:Component a owl:Class ;
+    rdfs:subClassOf :Part ;
+    rdfs:label "Component"@en ;
+    rdfs:comment "A single-material part consumed directly into a sub-assembly or assembly."@en .
+
+:Fastener a owl:Class ;
+    rdfs:subClassOf :Component ;
+    rdfs:label "Fastener"@en .
+
+:Bolt a owl:Class ;
+    rdfs:subClassOf :Fastener ;
+    rdfs:label "Bolt"@en .
+
+:Screw a owl:Class ;
+    rdfs:subClassOf :Fastener ;
+    rdfs:label "Screw"@en .
+
+:Rivet a owl:Class ;
+    rdfs:subClassOf :Fastener ;
+    rdfs:label "Rivet"@en .
+
+:ElectronicComponent a owl:Class ;
+    rdfs:subClassOf :Component ;
+    rdfs:label "Electronic component"@en .
+
+:Resistor a owl:Class ;
+    rdfs:subClassOf :ElectronicComponent ;
+    rdfs:label "Resistor"@en .
+
+:Capacitor a owl:Class ;
+    rdfs:subClassOf :ElectronicComponent ;
+    rdfs:label "Capacitor"@en .
+
+:IntegratedCircuit a owl:Class ;
+    rdfs:subClassOf :ElectronicComponent ;
+    rdfs:label "Integrated circuit"@en .
+
+:SubAssembly a owl:Class ;
+    rdfs:subClassOf :Part ;
+    rdfs:label "Sub-assembly"@en ;
+    rdfs:comment "A part built from two or more components but not yet a standalone product."@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasComponent ;
+        owl:minCardinality "2"^^xsd:nonNegativeInteger
+    ] .
+
+:PCB a owl:Class ;
+    rdfs:subClassOf :SubAssembly ;
+    rdfs:label "Printed circuit board"@en ;
+    rdfs:comment "A populated circuit board."@en .
+
+:PowerModule a owl:Class ;
+    rdfs:subClassOf :SubAssembly ;
+    rdfs:label "Power module"@en .
+
+:MotorAssembly a owl:Class ;
+    rdfs:subClassOf :SubAssembly ;
+    rdfs:label "Motor assembly"@en .
+
+:Assembly a owl:Class ;
+    rdfs:subClassOf :Part ;
+    rdfs:label "Assembly"@en ;
+    rdfs:comment "A part built from sub-assemblies and components; possibly a product."@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasSubAssembly ;
+        owl:minCardinality "1"^^xsd:nonNegativeInteger
+    ] .
+
+:FinishedGood a owl:Class ;
+    rdfs:subClassOf :Assembly ;
+    rdfs:label "Finished good"@en ;
+    rdfs:comment "An assembly released to a distributor or customer."@en .
+
+:ConsumerProduct a owl:Class ;
+    rdfs:subClassOf :FinishedGood ;
+    rdfs:label "Consumer product"@en .
+
+:IndustrialProduct a owl:Class ;
+    rdfs:subClassOf :FinishedGood ;
+    rdfs:label "Industrial product"@en ;
+    owl:disjointWith :ConsumerProduct .
+
+:Vehicle a owl:Class ;
+    rdfs:subClassOf :ConsumerProduct ;
+    rdfs:label "Vehicle"@en .
+
+:Automobile a owl:Class ;
+    rdfs:subClassOf :Vehicle ;
+    rdfs:label "Automobile"@en .
+
+:Appliance a owl:Class ;
+    rdfs:subClassOf :ConsumerProduct ;
+    rdfs:label "Appliance"@en .
+
+:Refrigerator a owl:Class ;
+    rdfs:subClassOf :Appliance ;
+    rdfs:label "Refrigerator"@en .
+
+########################################
+# Organizations and roles
+########################################
+
+:Organization a owl:Class ;
+    rdfs:subClassOf :Agent ;
+    rdfs:label "Organization"@en .
+
+:CommercialOrganization a owl:Class ;
+    rdfs:subClassOf :Organization ;
+    rdfs:label "Commercial organization"@en .
+
+:Supplier a owl:Class ;
+    rdfs:subClassOf :CommercialOrganization ;
+    rdfs:label "Supplier"@en ;
+    rdfs:comment "An organization that provides materials or parts to another organization."@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :supplies ;
+        owl:minCardinality "1"^^xsd:nonNegativeInteger
+    ] .
+
+:Tier1Supplier a owl:Class ;
+    rdfs:subClassOf :Supplier ;
+    rdfs:label "Tier-1 supplier"@en ;
+    rdfs:comment "Direct supplier to the OEM."@en .
+
+:Tier2Supplier a owl:Class ;
+    rdfs:subClassOf :Supplier ;
+    rdfs:label "Tier-2 supplier"@en ;
+    rdfs:comment "Supplier to a Tier-1 supplier."@en .
+
+:Tier3Supplier a owl:Class ;
+    rdfs:subClassOf :Supplier ;
+    rdfs:label "Tier-3 supplier"@en .
+
+:RawMaterialSupplier a owl:Class ;
+    rdfs:subClassOf :Supplier ;
+    rdfs:label "Raw material supplier"@en ;
+    rdfs:comment "A supplier whose output is raw material."@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :supplies ;
+        owl:allValuesFrom :RawMaterial
+    ] .
+
+:Manufacturer a owl:Class ;
+    rdfs:subClassOf :CommercialOrganization ;
+    rdfs:label "Manufacturer"@en ;
+    rdfs:comment "An organization that produces parts or products."@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :produces ;
+        owl:minCardinality "1"^^xsd:nonNegativeInteger
+    ] .
+
+:OEM a owl:Class ;
+    rdfs:subClassOf :Manufacturer ;
+    rdfs:label "OEM"@en ;
+    rdfs:comment "Original equipment manufacturer — produces finished goods."@en ;
+    owl:equivalentClass [
+        a owl:Class ;
+        owl:intersectionOf (
+            :Manufacturer
+            [ a owl:Restriction ;
+              owl:onProperty :produces ;
+              owl:someValuesFrom :FinishedGood ]
+        )
+    ] .
+
+:ContractManufacturer a owl:Class ;
+    rdfs:subClassOf :Manufacturer ;
+    rdfs:label "Contract manufacturer"@en .
+
+:Distributor a owl:Class ;
+    rdfs:subClassOf :CommercialOrganization ;
+    rdfs:label "Distributor"@en ;
+    rdfs:comment "An organization that moves goods from manufacturer to retailer or customer."@en .
+
+:Wholesaler a owl:Class ;
+    rdfs:subClassOf :Distributor ;
+    rdfs:label "Wholesaler"@en .
+
+:Retailer a owl:Class ;
+    rdfs:subClassOf :CommercialOrganization ;
+    rdfs:label "Retailer"@en .
+
+:LogisticsProvider a owl:Class ;
+    rdfs:subClassOf :CommercialOrganization ;
+    rdfs:label "Logistics provider"@en .
+
+:Carrier a owl:Class ;
+    rdfs:subClassOf :LogisticsProvider ;
+    rdfs:label "Carrier"@en ;
+    rdfs:comment "A logistics provider that physically moves freight."@en .
+
+:FreightForwarder a owl:Class ;
+    rdfs:subClassOf :LogisticsProvider ;
+    rdfs:label "Freight forwarder"@en .
+
+:Customer a owl:Class ;
+    rdfs:subClassOf :Agent ;
+    rdfs:label "Customer"@en .
+
+:BusinessCustomer a owl:Class ;
+    rdfs:subClassOf :Customer ;
+    rdfs:label "Business customer"@en .
+
+:ConsumerCustomer a owl:Class ;
+    rdfs:subClassOf :Customer ;
+    rdfs:label "Consumer customer"@en ;
+    owl:disjointWith :BusinessCustomer .
+
+########################################
+# Facilities and locations
+########################################
+
+:Facility a owl:Class ;
+    rdfs:subClassOf :Location ;
+    rdfs:label "Facility"@en .
+
+:ProductionFacility a owl:Class ;
+    rdfs:subClassOf :Facility ;
+    rdfs:label "Production facility"@en .
+
+:Plant a owl:Class ;
+    rdfs:subClassOf :ProductionFacility ;
+    rdfs:label "Plant"@en .
+
+:AssemblyPlant a owl:Class ;
+    rdfs:subClassOf :Plant ;
+    rdfs:label "Assembly plant"@en .
+
+:Refinery a owl:Class ;
+    rdfs:subClassOf :Plant ;
+    rdfs:label "Refinery"@en .
+
+:StorageFacility a owl:Class ;
+    rdfs:subClassOf :Facility ;
+    rdfs:label "Storage facility"@en .
+
+:Warehouse a owl:Class ;
+    rdfs:subClassOf :StorageFacility ;
+    rdfs:label "Warehouse"@en .
+
+:DistributionCenter a owl:Class ;
+    rdfs:subClassOf :Warehouse ;
+    rdfs:label "Distribution center"@en .
+
+:Port a owl:Class ;
+    rdfs:subClassOf :Facility ;
+    rdfs:label "Port"@en .
+
+:Seaport a owl:Class ;
+    rdfs:subClassOf :Port ;
+    rdfs:label "Seaport"@en .
+
+:Airport a owl:Class ;
+    rdfs:subClassOf :Port ;
+    rdfs:label "Airport"@en .
+
+########################################
+# Processes
+########################################
+
+:ManufacturingProcess a owl:Class ;
+    rdfs:subClassOf :Process ;
+    rdfs:label "Manufacturing process"@en .
+
+:PrimaryProcess a owl:Class ;
+    rdfs:subClassOf :ManufacturingProcess ;
+    rdfs:label "Primary processing"@en ;
+    rdfs:comment "Transforms raw material into processed material."@en .
+
+:Smelting a owl:Class ;
+    rdfs:subClassOf :PrimaryProcess ;
+    rdfs:label "Smelting"@en .
+
+:Refining a owl:Class ;
+    rdfs:subClassOf :PrimaryProcess ;
+    rdfs:label "Refining"@en .
+
+:FormingProcess a owl:Class ;
+    rdfs:subClassOf :ManufacturingProcess ;
+    rdfs:label "Forming process"@en .
+
+:Casting a owl:Class ;
+    rdfs:subClassOf :FormingProcess ;
+    rdfs:label "Casting"@en .
+
+:Forging a owl:Class ;
+    rdfs:subClassOf :FormingProcess ;
+    rdfs:label "Forging"@en .
+
+:Machining a owl:Class ;
+    rdfs:subClassOf :ManufacturingProcess ;
+    rdfs:label "Machining"@en .
+
+:CNCMachining a owl:Class ;
+    rdfs:subClassOf :Machining ;
+    rdfs:label "CNC machining"@en .
+
+:AdditiveManufacturing a owl:Class ;
+    rdfs:subClassOf :ManufacturingProcess ;
+    rdfs:label "Additive manufacturing"@en .
+
+:AssemblyProcess a owl:Class ;
+    rdfs:subClassOf :ManufacturingProcess ;
+    rdfs:label "Assembly process"@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :producesOutput ;
+        owl:someValuesFrom :Assembly
+    ] .
+
+:QualityProcess a owl:Class ;
+    rdfs:subClassOf :Process ;
+    rdfs:label "Quality process"@en .
+
+:Inspection a owl:Class ;
+    rdfs:subClassOf :QualityProcess ;
+    rdfs:label "Inspection"@en .
+
+:LogisticsProcess a owl:Class ;
+    rdfs:subClassOf :Process ;
+    rdfs:label "Logistics process"@en .
+
+:Shipment a owl:Class ;
+    rdfs:subClassOf :LogisticsProcess ;
+    rdfs:label "Shipment"@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasCarrier ;
+        owl:cardinality "1"^^xsd:nonNegativeInteger
+    ] .
+
+:Delivery a owl:Class ;
+    rdfs:subClassOf :LogisticsProcess ;
+    rdfs:label "Delivery"@en .
+
+########################################
+# Commercial documents
+########################################
+
+:CommercialDocument a owl:Class ;
+    rdfs:subClassOf :Thing ;
+    rdfs:label "Commercial document"@en .
+
+:PurchaseOrder a owl:Class ;
+    rdfs:subClassOf :CommercialDocument ;
+    rdfs:label "Purchase order"@en .
+
+:Invoice a owl:Class ;
+    rdfs:subClassOf :CommercialDocument ;
+    rdfs:label "Invoice"@en .
+
+:BillOfMaterials a owl:Class ;
+    rdfs:subClassOf :CommercialDocument ;
+    rdfs:label "Bill of materials"@en ;
+    rdfs:comment "Structured list of every part and quantity required to build a given assembly."@en .
+
+########################################
+# Object properties — BOM, supply, logistics
+########################################
+
+:hasPart a owl:ObjectProperty , owl:TransitiveProperty ;
+    rdfs:label "has part"@en ;
+    rdfs:domain :PhysicalObject ;
+    rdfs:range :PhysicalObject .
+
+:partOf a owl:ObjectProperty , owl:TransitiveProperty ;
+    rdfs:label "part of"@en ;
+    owl:inverseOf :hasPart ;
+    rdfs:domain :PhysicalObject ;
+    rdfs:range :PhysicalObject .
+
+:hasComponent a owl:ObjectProperty ;
+    rdfs:subPropertyOf :hasPart ;
+    rdfs:label "has component"@en ;
+    rdfs:domain :Part ;
+    rdfs:range :Component .
+
+:hasSubAssembly a owl:ObjectProperty ;
+    rdfs:subPropertyOf :hasPart ;
+    rdfs:label "has sub-assembly"@en ;
+    rdfs:domain :Assembly ;
+    rdfs:range :SubAssembly .
+
+:madeOf a owl:ObjectProperty ;
+    rdfs:label "made of"@en ;
+    rdfs:domain :PhysicalObject ;
+    rdfs:range :Material .
+
+:supplies a owl:ObjectProperty ;
+    rdfs:label "supplies"@en ;
+    rdfs:domain :Supplier ;
+    rdfs:range :Material .
+
+:suppliedBy a owl:ObjectProperty ;
+    rdfs:label "supplied by"@en ;
+    owl:inverseOf :supplies ;
+    rdfs:domain :Material ;
+    rdfs:range :Supplier .
+
+:produces a owl:ObjectProperty ;
+    rdfs:label "produces"@en ;
+    rdfs:domain :Manufacturer ;
+    rdfs:range :Part .
+
+:producedBy a owl:ObjectProperty ;
+    rdfs:label "produced by"@en ;
+    owl:inverseOf :produces ;
+    rdfs:domain :Part ;
+    rdfs:range :Manufacturer .
+
+:distributes a owl:ObjectProperty ;
+    rdfs:label "distributes"@en ;
+    rdfs:domain :Distributor ;
+    rdfs:range :FinishedGood .
+
+:sellsTo a owl:ObjectProperty ;
+    rdfs:label "sells to"@en ;
+    rdfs:domain :CommercialOrganization ;
+    rdfs:range :Agent .
+
+:buysFrom a owl:ObjectProperty ;
+    rdfs:label "buys from"@en ;
+    owl:inverseOf :sellsTo ;
+    rdfs:domain :Agent ;
+    rdfs:range :CommercialOrganization .
+
+:operates a owl:ObjectProperty ;
+    rdfs:label "operates"@en ;
+    rdfs:domain :Organization ;
+    rdfs:range :Facility .
+
+:operatedBy a owl:ObjectProperty ;
+    rdfs:label "operated by"@en ;
+    owl:inverseOf :operates ;
+    rdfs:domain :Facility ;
+    rdfs:range :Organization .
+
+:locatedAt a owl:ObjectProperty ;
+    rdfs:label "located at"@en ;
+    rdfs:domain :PhysicalObject ;
+    rdfs:range :Location .
+
+:hasOrigin a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "has origin"@en ;
+    rdfs:domain :Shipment ;
+    rdfs:range :Location .
+
+:hasDestination a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "has destination"@en ;
+    rdfs:domain :Shipment ;
+    rdfs:range :Location .
+
+:hasCarrier a owl:ObjectProperty ;
+    rdfs:label "has carrier"@en ;
+    rdfs:domain :Shipment ;
+    rdfs:range :Carrier .
+
+:carries a owl:ObjectProperty ;
+    rdfs:label "carries"@en ;
+    rdfs:domain :Shipment ;
+    rdfs:range :PhysicalObject .
+
+:hasInput a owl:ObjectProperty ;
+    rdfs:label "has input"@en ;
+    rdfs:domain :Process ;
+    rdfs:range :PhysicalObject .
+
+:producesOutput a owl:ObjectProperty ;
+    rdfs:label "produces output"@en ;
+    rdfs:domain :Process ;
+    rdfs:range :PhysicalObject .
+
+:executedBy a owl:ObjectProperty ;
+    rdfs:label "executed by"@en ;
+    rdfs:domain :Process ;
+    rdfs:range :Organization .
+
+:executedAt a owl:ObjectProperty ;
+    rdfs:label "executed at"@en ;
+    rdfs:domain :Process ;
+    rdfs:range :Facility .
+
+:suppliesTo a owl:ObjectProperty ;
+    rdfs:label "supplies to"@en ;
+    rdfs:domain :Supplier ;
+    rdfs:range :Manufacturer .
+
+:receivesFrom a owl:ObjectProperty ;
+    rdfs:label "receives from"@en ;
+    owl:inverseOf :suppliesTo ;
+    rdfs:domain :Manufacturer ;
+    rdfs:range :Supplier .
+
+########################################
+# Datatype properties
+########################################
+
+:sku a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "SKU"@en ;
+    rdfs:domain :Part ;
+    rdfs:range xsd:string .
+
+:unitCost a owl:DatatypeProperty ;
+    rdfs:label "unit cost"@en ;
+    rdfs:domain :Part ;
+    rdfs:range xsd:decimal .
+
+:leadTimeDays a owl:DatatypeProperty ;
+    rdfs:label "lead time (days)"@en ;
+    rdfs:domain :Part ;
+    rdfs:range xsd:integer .
+
+:quantityOnHand a owl:DatatypeProperty ;
+    rdfs:label "quantity on hand"@en ;
+    rdfs:domain :Part ;
+    rdfs:range xsd:integer .
+
+:weightKg a owl:DatatypeProperty ;
+    rdfs:label "weight (kg)"@en ;
+    rdfs:domain :PhysicalObject ;
+    rdfs:range xsd:decimal .
+
+:duns a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "DUNS number"@en ;
+    rdfs:domain :Organization ;
+    rdfs:range xsd:string .
+
+:shipmentDate a owl:DatatypeProperty ;
+    rdfs:label "shipment date"@en ;
+    rdfs:domain :Shipment ;
+    rdfs:range xsd:dateTime .
+
+:estimatedArrival a owl:DatatypeProperty ;
+    rdfs:label "estimated arrival"@en ;
+    rdfs:domain :Shipment ;
+    rdfs:range xsd:dateTime .
+
+########################################
+# SKOS taxonomy — UNSPSC-inspired commodity codes (abridged)
+########################################
+
+:CommoditySchema a skos:ConceptScheme ;
+    skos:prefLabel "Commodity Schema (lite)"@en ;
+    dcterms:description "Abridged UNSPSC-style commodity taxonomy for demo."@en .
+
+:cc-metals a skos:Concept ;
+    skos:inScheme :CommoditySchema ;
+    skos:topConceptOf :CommoditySchema ;
+    skos:prefLabel "Metals and alloys"@en ;
+    skos:notation "11" .
+
+:cc-ferrous a skos:Concept ;
+    skos:inScheme :CommoditySchema ;
+    skos:prefLabel "Ferrous metals"@en ;
+    skos:notation "1110" ;
+    skos:broader :cc-metals .
+
+:cc-non-ferrous a skos:Concept ;
+    skos:inScheme :CommoditySchema ;
+    skos:prefLabel "Non-ferrous metals"@en ;
+    skos:notation "1111" ;
+    skos:broader :cc-metals .
+
+:cc-polymers a skos:Concept ;
+    skos:inScheme :CommoditySchema ;
+    skos:topConceptOf :CommoditySchema ;
+    skos:prefLabel "Polymers"@en ;
+    skos:notation "12" .
+
+:cc-electronics a skos:Concept ;
+    skos:inScheme :CommoditySchema ;
+    skos:topConceptOf :CommoditySchema ;
+    skos:prefLabel "Electronic components"@en ;
+    skos:notation "39" .
+
+:cc-vehicles a skos:Concept ;
+    skos:inScheme :CommoditySchema ;
+    skos:topConceptOf :CommoditySchema ;
+    skos:prefLabel "Motor vehicles"@en ;
+    skos:notation "25" .
+
+########################################
+# Individuals — small BOM + supply network
+########################################
+
+:acme-motors a :OEM ;
+    rdfs:label "Acme Motors"@en ;
+    :duns "012345678" ;
+    :operates :plant-detroit .
+
+:alpha-fasteners a :Tier2Supplier ;
+    rdfs:label "Alpha Fasteners Inc."@en ;
+    :duns "111111111" ;
+    :supplies :bolt-m8 ;
+    :suppliesTo :beta-pcb .
+
+:beta-pcb a :Tier1Supplier ;
+    rdfs:label "Beta PCB Ltd."@en ;
+    :duns "222222222" ;
+    :supplies :pcb-ecu-01 ;
+    :suppliesTo :acme-motors .
+
+:gamma-steel a :RawMaterialSupplier , :Tier3Supplier ;
+    rdfs:label "Gamma Steel"@en ;
+    :duns "333333333" ;
+    :supplies :steel-grade-a .
+
+:global-freight a :Carrier ;
+    rdfs:label "Global Freight Co."@en ;
+    :duns "444444444" .
+
+:plant-detroit a :AssemblyPlant ;
+    rdfs:label "Detroit Assembly Plant"@en ;
+    :operatedBy :acme-motors .
+
+:dc-chicago a :DistributionCenter ;
+    rdfs:label "Chicago Distribution Center"@en .
+
+:steel-grade-a a :Steel ;
+    rdfs:label "Steel grade A"@en ;
+    :suppliedBy :gamma-steel .
+
+:bolt-m8 a :Bolt ;
+    rdfs:label "M8 Bolt"@en ;
+    :sku "FST-BLT-M8" ;
+    :madeOf :steel-grade-a ;
+    :unitCost "0.12"^^xsd:decimal ;
+    :leadTimeDays 7 ;
+    :suppliedBy :alpha-fasteners .
+
+:pcb-ecu-01 a :PCB ;
+    rdfs:label "Engine Control PCB"@en ;
+    :sku "PCB-ECU-01" ;
+    :hasComponent :resistor-10k ;
+    :hasComponent :capacitor-100n ;
+    :hasComponent :ic-mcu-01 ;
+    :unitCost "42.50"^^xsd:decimal ;
+    :leadTimeDays 28 ;
+    :suppliedBy :beta-pcb .
+
+:resistor-10k a :Resistor ;
+    rdfs:label "10k Resistor"@en ;
+    :sku "RES-10K" ;
+    :unitCost "0.003"^^xsd:decimal .
+
+:capacitor-100n a :Capacitor ;
+    rdfs:label "100nF Capacitor"@en ;
+    :sku "CAP-100N" ;
+    :unitCost "0.01"^^xsd:decimal .
+
+:ic-mcu-01 a :IntegratedCircuit ;
+    rdfs:label "MCU Integrated Circuit"@en ;
+    :sku "IC-MCU-01" ;
+    :unitCost "5.75"^^xsd:decimal .
+
+:motor-ma-01 a :MotorAssembly ;
+    rdfs:label "Motor Assembly MA-01"@en ;
+    :sku "ASM-MA-01" ;
+    :hasComponent :bolt-m8 ;
+    :producedBy :acme-motors .
+
+:auto-model-x a :Automobile ;
+    rdfs:label "Acme Model X"@en ;
+    :sku "VEH-MX-2026" ;
+    :hasSubAssembly :pcb-ecu-01 ;
+    :hasSubAssembly :motor-ma-01 ;
+    :producedBy :acme-motors ;
+    :weightKg "1580.0"^^xsd:decimal .
+
+:shipment-0001 a :Shipment ;
+    rdfs:label "Shipment #0001"@en ;
+    :hasOrigin :plant-detroit ;
+    :hasDestination :dc-chicago ;
+    :hasCarrier :global-freight ;
+    :carries :auto-model-x ;
+    :shipmentDate "2026-04-15T08:00:00Z"^^xsd:dateTime ;
+    :estimatedArrival "2026-04-16T18:00:00Z"^^xsd:dateTime .
+
+:po-0001 a :PurchaseOrder ;
+    rdfs:label "PO-0001: PCBs from Beta"@en .

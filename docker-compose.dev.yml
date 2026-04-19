@@ -1,0 +1,13 @@
+services:
+  backend:
+    command: >
+      sh -c "cd /app/backend &&
+             poetry install --no-root --no-interaction &&
+             poetry run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app"
+    environment:
+      LOG_LEVEL: DEBUG
+
+  frontend:
+    command: sh -c "npm ci --no-audit --no-fund && npm run dev"
+    environment:
+      WATCHPACK_POLLING: "true"   # needed for hot-reload on mounted volumes

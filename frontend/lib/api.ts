@@ -1,0 +1,360 @@
+/**
+ * Thin fetch wrapper around the FastAPI backend.
+ *
+ * `NEXT_PUBLIC_API_URL` is set in .env. Browser requests hit the public URL;
+ * server-side rendering can set an internal docker DNS name via env override.
+ */
+
+const BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://localhost:8000";
+
+export class ApiError extends Error {
+  status: number;
+  code?: string;
+  details?: unknown;
+
+  constructor(status: number, message: string, code?: string, details?: unknown) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${BASE_URL}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers ?? {}),
+    },
+  });
+
+  if (!res.ok) {
+    let body: any = null;
+    try {
+      body = await res.json();
+    } catch {
+      /* ignore */
+    }
+    throw new ApiError(
+      res.status,
+      body?.detail?.message ?? body?.message ?? res.statusText,
+      body?.detail?.code,
+      body,
+    );
+  }
+
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}
+
+// -------- Typed endpoints --------
+
+export interface OntologySummary {
+  id: number;
+  slug: string;
+  iri: string | null;
+  role: "hub" | "spoke" | "core";
+  hubSlug: string | null;
+  label: string | null;
+  version: string | null;
+  graphKey: string;
+  stats: {
+    classes: number;
+    object_properties: number;
+    datatype_properties: number;
+    individuals: number;
+  };
+}
+
+export interface ClassNode {
+  iri: string;
+  label: string;
+  definition: string | null;
+  parent: string | null;
+}
+
+export interface ShaclViolation {
+  focusNode?: string;
+  resultPath?: string;
+  severity?: string;
+  constraint?: string;
+  sourceShape?: string;
+  value?: string;
+  message?: string;
+}
+
+export interface ShaclReport {
+  conforms: boolean;
+  text: string;
+  reportTurtle: string;
+  violations: ShaclViolation[];
+}
+
+export interface LiteralRecord {
+  value: string;
+  datatype?: string | null;
+  lang?: string | null;
+}
+
+export interface PropertyLiteral {
+  property: string;
+  value: string;
+  datatype?: string | null;
+  lang?: string | null;
+}
+
+export interface IndividualPayload {
+  iri: string;
+  classes: string[];
+  label?: string | null;
+  labels?: LiteralRecord[];
+  literals?: PropertyLiteral[];
+}
+
+export interface IndividualSummary {
+  iri: string;
+  label: string | null;
+  classes: string[];
+}
+
+export interface IndividualDetail extends IndividualSummary {
+  labels: LiteralRecord[];
+  literals: PropertyLiteral[];
+}
+
+export const api = {
+  listOntologies: () => request<OntologySummary[]>(`/api/v1/ontologies`),
+  getOntology: (slug: string) => request<OntologySummary>(`/api/v1/ontologies/${slug}`),
+  importOntology: (form: FormData) =>
+    fetch(`${BASE_URL}/api/v1/ontologies/import`, { method: "POST", body: form }).then(
+      async (res) => {
+        if (!res.ok) {
+          let body: any = null;
+          try { body = await res.json(); } catch {}
+          throw new ApiError(res.status, body?.detail?.message ?? res.statusText, body?.detail?.code, body);
+        }
+        return (await res.json()) as { ontology: OntologySummary; stats: Record<string, number> };
+      },
+    ),
+  listClasses: (slug: string) => request<ClassNode[]>(`/api/v1/ontologies/${slug}/classes`),
+  deleteOntology: (slug: string) =>
+    request<void>(`/api/v1/ontologies/${slug}`, { method: "DELETE" }),
+  getShapes: (slug: string) =>
+    request<{ turtle: string }>(`/api/v1/ontologies/${slug}/shapes`),
+  putShapes: (slug: string, turtle: string) =>
+    request<void>(`/api/v1/ontologies/${slug}/shapes`, {
+      method: "PUT",
+      body: JSON.stringify({ turtle }),
+    }),
+  deleteShapes: (slug: string) =>
+    request<void>(`/api/v1/ontologies/${slug}/shapes`, { method: "DELETE" }),
+  validate: (slug: string, turtle?: string) =>
+    request<ShaclReport>(`/api/v1/ontologies/${slug}/validate`, {
+      method: "POST",
+      body: JSON.stringify(turtle ? { turtle } : {}),
+    }),
+  listIndividuals: (slug: string, classIri?: string) => {
+    const qs = classIri ? `?class=${encodeURIComponent(classIri)}` : "";
+    return request<IndividualSummary[]>(`/api/v1/ontologies/${slug}/individuals${qs}`);
+  },
+  getIndividual: (slug: string, iri: string) =>
+    request<IndividualDetail>(
+      `/api/v1/ontologies/${slug}/individuals/detail?iri=${encodeURIComponent(iri)}`,
+    ),
+  upsertIndividual: (slug: string, payload: IndividualPayload) =>
+    request<IndividualDetail>(`/api/v1/ontologies/${slug}/individuals`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  deleteIndividual: (slug: string, iri: string) =>
+    request<void>(
+      `/api/v1/ontologies/${slug}/individuals?iri=${encodeURIComponent(iri)}`,
+      { method: "DELETE" },
+    ),
+  reason: (slug: string) =>
+    request<{
+      slug: string;
+      assertedTriples: number;
+      entailedTriples: number;
+      wroteSubclassEdges: number;
+      wroteInstanceEdges: number;
+      wroteRelEdges: number;
+    }>(`/api/v1/ontologies/${slug}/reason`, { method: "POST" }),
+  listVersions: (slug: string) =>
+    request<VersionRecord[]>(`/api/v1/ontologies/${slug}/versions`),
+  snapshot: (slug: string, label: string) =>
+    request<VersionRecord>(`/api/v1/ontologies/${slug}/versions`, {
+      method: "POST",
+      body: JSON.stringify({ label }),
+    }),
+  deleteVersion: (slug: string, id: number) =>
+    request<void>(`/api/v1/ontologies/${slug}/versions/${id}`, {
+      method: "DELETE",
+    }),
+  diffVersions: (slug: string, aId: number, bId: number) =>
+    request<VersionDiff>(
+      `/api/v1/ontologies/${slug}/versions/${aId}/diff/${bId}`,
+    ),
+  diffVersionAgainstCurrent: (slug: string, id: number) =>
+    request<VersionDiff>(
+      `/api/v1/ontologies/${slug}/versions/${id}/diff?target=current`,
+    ),
+  listActivities: (slug: string, limit = 100) =>
+    request<ActivityRecord[]>(
+      `/api/v1/ontologies/${slug}/activities?limit=${limit}`,
+    ),
+  listRecentActivities: (limit = 100) =>
+    request<ActivityRecord[]>(`/api/v1/activities?limit=${limit}`),
+};
+
+export interface ActivityRecord {
+  iri: string;
+  type: string;
+  targetSlug: string | null;
+  targetIri: string | null;
+  actor: string;
+  role: string | null;
+  startedAt: string;
+  endedAt: string;
+  payload: Record<string, unknown>;
+}
+
+export interface VersionRecord {
+  id: number;
+  ontologySlug: string;
+  label: string;
+  triples: number;
+  createdAt: string;
+}
+
+export interface VersionDiff {
+  added: string[];
+  removed: string[];
+  unchangedCount: number;
+}
+
+export interface NLQueryResult {
+  slug: string;
+  prompt: string;
+  cypher: string | null;
+  rows: Record<string, unknown>[];
+  rowCount: number;
+  explanation: string;
+  attempts: number;
+  error: string | null;
+}
+
+export interface CypherQueryResult {
+  cypher: string;
+  rows: Record<string, unknown>[];
+  rowCount: number;
+  injectedLimit: boolean;
+  notes: string[];
+}
+
+export interface AlignmentCandidate {
+  iri: string;
+  label: string | null;
+  score: number;
+  justification: string;
+}
+
+export interface SuggestionRow {
+  sourceIri: string;
+  sourceLabel: string | null;
+  candidates: AlignmentCandidate[];
+}
+
+export interface Alignment {
+  id: string;
+  sourceSlug: string;
+  sourceIri: string;
+  targetSlug: string;
+  targetIri: string;
+  kind: "equivalentClass" | "subClassOf" | "exactMatch" | "closeMatch" | "relatedMatch";
+  status: "suggested" | "accepted" | "rejected";
+  confidence: number;
+  justification: string;
+  assertedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const alignmentsApi = {
+  list: (source?: string, target?: string, status?: string) => {
+    const qs = new URLSearchParams();
+    if (source) qs.set("source", source);
+    if (target) qs.set("target", target);
+    if (status) qs.set("status", status);
+    const q = qs.toString();
+    return request<Alignment[]>(`/api/v1/alignments${q ? `?${q}` : ""}`);
+  },
+  create: (body: {
+    sourceSlug: string;
+    sourceIri: string;
+    targetSlug: string;
+    targetIri: string;
+    kind: Alignment["kind"];
+    status?: Alignment["status"];
+    confidence?: number;
+    justification?: string;
+    assertedBy?: string | null;
+  }) =>
+    request<Alignment>(`/api/v1/alignments`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  setStatus: (id: string, status: Alignment["status"], assertedBy?: string | null) =>
+    request<Alignment>(`/api/v1/alignments/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status, assertedBy: assertedBy ?? null }),
+    }),
+  delete: (id: string) =>
+    request<void>(`/api/v1/alignments/${id}`, { method: "DELETE" }),
+  suggestions: (params: {
+    source: string;
+    target: string;
+    sourceIri?: string;
+    topK?: number;
+    shortlistK?: number;
+    classLimit?: number;
+  }) => {
+    const qs = new URLSearchParams({
+      source: params.source,
+      target: params.target,
+    });
+    if (params.sourceIri) qs.set("sourceIri", params.sourceIri);
+    if (params.topK) qs.set("topK", String(params.topK));
+    if (params.shortlistK) qs.set("shortlistK", String(params.shortlistK));
+    if (params.classLimit) qs.set("classLimit", String(params.classLimit));
+    return request<{ items: SuggestionRow[] }>(
+      `/api/v1/alignments/suggestions?${qs.toString()}`,
+    );
+  },
+  embed: (slug: string) =>
+    request<{
+      slug: string;
+      classesTotal: number;
+      classesEmbedded: number;
+      classesSkipped: number;
+      model: string;
+    }>(`/api/v1/alignments/embed`, {
+      method: "POST",
+      body: JSON.stringify({ slug }),
+    }),
+};
+
+export const queryApi = {
+  runNL: (slug: string, prompt: string) =>
+    request<NLQueryResult>(`/api/v1/query/nl`, {
+      method: "POST",
+      body: JSON.stringify({ slug, prompt }),
+    }),
+  runCypher: (slug: string, cypher: string) =>
+    request<CypherQueryResult>(`/api/v1/query/cypher`, {
+      method: "POST",
+      body: JSON.stringify({ slug, cypher }),
+    }),
+};

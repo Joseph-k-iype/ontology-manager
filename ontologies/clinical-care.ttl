@@ -1,0 +1,492 @@
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix med:    <https://example.com/onto/clinical-care/> .
+
+###############################################################################
+# Clinical-care — Healthcare fixture ontology
+#
+# Three co-evolving hierarchies: Persons & roles (clinician / patient),
+# Clinical events (encounters / procedures / diagnoses), and Anatomy.
+# Plus a medications branch with dose-form subtypes.
+#
+# Exercises:
+#   - 6-level anatomy tree
+#   - equivalentClass via intersectionOf (HighRiskPatient, Chronic*)
+#   - disjointWith (Inpatient/Outpatient, Acute/Chronic)
+#   - owl:Restriction minCardinality / someValuesFrom / allValuesFrom
+#   - SKOS scheme for ICD-like concept codes
+#   - inverseOf across clinical roles
+###############################################################################
+
+med: a owl:Ontology ;
+    dct:title "Clinical Care fixture ontology"@en ;
+    rdfs:comment "A compact but deep clinical fixture — persons, encounters, anatomy, medications — for testing healthcare-shaped spokes against a hub."@en ;
+    owl:versionInfo "0.1.0" .
+
+###############################################################################
+# Persons and clinical roles
+###############################################################################
+
+med:Person a owl:Class ;
+    rdfs:label "Person"@en .
+
+med:ClinicalRole a owl:Class ;
+    rdfs:label "Clinical role"@en ;
+    skos:definition "The role an individual plays in a clinical encounter."@en .
+
+med:Patient a owl:Class ;
+    rdfs:subClassOf med:Person ;
+    rdfs:subClassOf med:ClinicalRole ;
+    rdfs:label "Patient"@en .
+
+med:Clinician a owl:Class ;
+    rdfs:subClassOf med:Person ;
+    rdfs:subClassOf med:ClinicalRole ;
+    rdfs:label "Clinician"@en ;
+    owl:disjointWith med:Patient .
+
+med:Physician a owl:Class ;
+    rdfs:subClassOf med:Clinician ;
+    rdfs:label "Physician"@en .
+
+med:Specialist a owl:Class ;
+    rdfs:subClassOf med:Physician ;
+    rdfs:label "Specialist"@en .
+
+med:Cardiologist a owl:Class ;
+    rdfs:subClassOf med:Specialist ;
+    rdfs:label "Cardiologist"@en .
+
+med:Oncologist a owl:Class ;
+    rdfs:subClassOf med:Specialist ;
+    rdfs:label "Oncologist"@en .
+
+med:Radiologist a owl:Class ;
+    rdfs:subClassOf med:Specialist ;
+    rdfs:label "Radiologist"@en .
+
+med:Nurse a owl:Class ;
+    rdfs:subClassOf med:Clinician ;
+    rdfs:label "Nurse"@en .
+
+med:RegisteredNurse a owl:Class ;
+    rdfs:subClassOf med:Nurse ;
+    rdfs:label "Registered nurse"@en .
+
+med:NursePractitioner a owl:Class ;
+    rdfs:subClassOf med:RegisteredNurse ;
+    rdfs:label "Nurse practitioner"@en .
+
+med:HighRiskPatient a owl:Class ;
+    rdfs:label "High-risk patient"@en ;
+    owl:equivalentClass [
+        a owl:Class ;
+        owl:intersectionOf ( med:Patient [
+            a owl:Restriction ;
+            owl:onProperty med:hasDiagnosis ;
+            owl:someValuesFrom med:CriticalCondition
+        ] )
+    ] .
+
+###############################################################################
+# Anatomy (the deep tree)
+###############################################################################
+
+med:AnatomicalStructure a owl:Class ;
+    rdfs:label "Anatomical structure"@en .
+
+med:OrganSystem a owl:Class ;
+    rdfs:subClassOf med:AnatomicalStructure ;
+    rdfs:label "Organ system"@en .
+
+med:CardiovascularSystem a owl:Class ;
+    rdfs:subClassOf med:OrganSystem ;
+    rdfs:label "Cardiovascular system"@en .
+
+med:RespiratorySystem a owl:Class ;
+    rdfs:subClassOf med:OrganSystem ;
+    rdfs:label "Respiratory system"@en ;
+    owl:disjointWith med:CardiovascularSystem .
+
+med:NervousSystem a owl:Class ;
+    rdfs:subClassOf med:OrganSystem ;
+    rdfs:label "Nervous system"@en .
+
+med:DigestiveSystem a owl:Class ;
+    rdfs:subClassOf med:OrganSystem ;
+    rdfs:label "Digestive system"@en .
+
+med:Organ a owl:Class ;
+    rdfs:subClassOf med:AnatomicalStructure ;
+    rdfs:label "Organ"@en .
+
+med:Heart a owl:Class ;
+    rdfs:subClassOf med:Organ ;
+    rdfs:label "Heart"@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty med:partOfSystem ;
+        owl:hasValue med:CardiovascularSystem
+    ] .
+
+med:Lung a owl:Class ;
+    rdfs:subClassOf med:Organ ;
+    rdfs:label "Lung"@en .
+
+med:Brain a owl:Class ;
+    rdfs:subClassOf med:Organ ;
+    rdfs:label "Brain"@en .
+
+med:Liver a owl:Class ;
+    rdfs:subClassOf med:Organ ;
+    rdfs:label "Liver"@en .
+
+med:Kidney a owl:Class ;
+    rdfs:subClassOf med:Organ ;
+    rdfs:label "Kidney"@en .
+
+med:Tissue a owl:Class ;
+    rdfs:subClassOf med:AnatomicalStructure ;
+    rdfs:label "Tissue"@en .
+
+med:MuscleTissue a owl:Class ;
+    rdfs:subClassOf med:Tissue ;
+    rdfs:label "Muscle tissue"@en .
+
+med:CardiacMuscle a owl:Class ;
+    rdfs:subClassOf med:MuscleTissue ;
+    rdfs:label "Cardiac muscle"@en .
+
+med:NervousTissue a owl:Class ;
+    rdfs:subClassOf med:Tissue ;
+    rdfs:label "Nervous tissue"@en .
+
+###############################################################################
+# Conditions (diagnoses)
+###############################################################################
+
+med:Condition a owl:Class ;
+    rdfs:label "Condition"@en .
+
+med:AcuteCondition a owl:Class ;
+    rdfs:subClassOf med:Condition ;
+    rdfs:label "Acute condition"@en .
+
+med:ChronicCondition a owl:Class ;
+    rdfs:subClassOf med:Condition ;
+    rdfs:label "Chronic condition"@en ;
+    owl:disjointWith med:AcuteCondition .
+
+med:CriticalCondition a owl:Class ;
+    rdfs:subClassOf med:Condition ;
+    rdfs:label "Critical condition"@en .
+
+med:CardiacCondition a owl:Class ;
+    rdfs:subClassOf med:Condition ;
+    rdfs:label "Cardiac condition"@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty med:affects ;
+        owl:allValuesFrom med:CardiovascularSystem
+    ] .
+
+med:MyocardialInfarction a owl:Class ;
+    rdfs:subClassOf med:CardiacCondition , med:AcuteCondition , med:CriticalCondition ;
+    rdfs:label "Myocardial infarction"@en ;
+    skos:altLabel "Heart attack"@en .
+
+med:Hypertension a owl:Class ;
+    rdfs:subClassOf med:CardiacCondition , med:ChronicCondition ;
+    rdfs:label "Hypertension"@en .
+
+med:Arrhythmia a owl:Class ;
+    rdfs:subClassOf med:CardiacCondition ;
+    rdfs:label "Arrhythmia"@en .
+
+med:RespiratoryCondition a owl:Class ;
+    rdfs:subClassOf med:Condition ;
+    rdfs:label "Respiratory condition"@en .
+
+med:Asthma a owl:Class ;
+    rdfs:subClassOf med:RespiratoryCondition , med:ChronicCondition ;
+    rdfs:label "Asthma"@en .
+
+med:Pneumonia a owl:Class ;
+    rdfs:subClassOf med:RespiratoryCondition , med:AcuteCondition ;
+    rdfs:label "Pneumonia"@en .
+
+med:NeurologicalCondition a owl:Class ;
+    rdfs:subClassOf med:Condition ;
+    rdfs:label "Neurological condition"@en .
+
+med:Stroke a owl:Class ;
+    rdfs:subClassOf med:NeurologicalCondition , med:AcuteCondition , med:CriticalCondition ;
+    rdfs:label "Stroke"@en .
+
+med:Epilepsy a owl:Class ;
+    rdfs:subClassOf med:NeurologicalCondition , med:ChronicCondition ;
+    rdfs:label "Epilepsy"@en .
+
+###############################################################################
+# Clinical events
+###############################################################################
+
+med:ClinicalEvent a owl:Class ;
+    rdfs:label "Clinical event"@en .
+
+med:Encounter a owl:Class ;
+    rdfs:subClassOf med:ClinicalEvent ;
+    rdfs:label "Encounter"@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty med:hasPatient ;
+        owl:cardinality "1"^^xsd:nonNegativeInteger
+    ] .
+
+med:InpatientEncounter a owl:Class ;
+    rdfs:subClassOf med:Encounter ;
+    rdfs:label "Inpatient encounter"@en .
+
+med:OutpatientEncounter a owl:Class ;
+    rdfs:subClassOf med:Encounter ;
+    rdfs:label "Outpatient encounter"@en ;
+    owl:disjointWith med:InpatientEncounter .
+
+med:EmergencyEncounter a owl:Class ;
+    rdfs:subClassOf med:Encounter ;
+    rdfs:label "Emergency encounter"@en .
+
+med:Procedure a owl:Class ;
+    rdfs:subClassOf med:ClinicalEvent ;
+    rdfs:label "Procedure"@en .
+
+med:SurgicalProcedure a owl:Class ;
+    rdfs:subClassOf med:Procedure ;
+    rdfs:label "Surgical procedure"@en .
+
+med:CardiacSurgery a owl:Class ;
+    rdfs:subClassOf med:SurgicalProcedure ;
+    rdfs:label "Cardiac surgery"@en .
+
+med:CABG a owl:Class ;
+    rdfs:subClassOf med:CardiacSurgery ;
+    rdfs:label "Coronary artery bypass graft"@en ;
+    skos:altLabel "CABG"@en .
+
+med:Angioplasty a owl:Class ;
+    rdfs:subClassOf med:CardiacSurgery ;
+    rdfs:label "Angioplasty"@en .
+
+med:Imaging a owl:Class ;
+    rdfs:subClassOf med:Procedure ;
+    rdfs:label "Imaging"@en .
+
+med:CTScan a owl:Class ;
+    rdfs:subClassOf med:Imaging ;
+    rdfs:label "CT scan"@en .
+
+med:MRI a owl:Class ;
+    rdfs:subClassOf med:Imaging ;
+    rdfs:label "MRI"@en .
+
+###############################################################################
+# Medications
+###############################################################################
+
+med:Medication a owl:Class ;
+    rdfs:label "Medication"@en .
+
+med:SmallMoleculeDrug a owl:Class ;
+    rdfs:subClassOf med:Medication ;
+    rdfs:label "Small-molecule drug"@en .
+
+med:Biologic a owl:Class ;
+    rdfs:subClassOf med:Medication ;
+    rdfs:label "Biologic"@en ;
+    owl:disjointWith med:SmallMoleculeDrug .
+
+med:Antihypertensive a owl:Class ;
+    rdfs:subClassOf med:SmallMoleculeDrug ;
+    rdfs:label "Antihypertensive"@en .
+
+med:BetaBlocker a owl:Class ;
+    rdfs:subClassOf med:Antihypertensive ;
+    rdfs:label "Beta-blocker"@en .
+
+med:ACEInhibitor a owl:Class ;
+    rdfs:subClassOf med:Antihypertensive ;
+    rdfs:label "ACE inhibitor"@en ;
+    owl:disjointWith med:BetaBlocker .
+
+med:Statin a owl:Class ;
+    rdfs:subClassOf med:SmallMoleculeDrug ;
+    rdfs:label "Statin"@en .
+
+med:Antibiotic a owl:Class ;
+    rdfs:subClassOf med:SmallMoleculeDrug ;
+    rdfs:label "Antibiotic"@en .
+
+med:MonoclonalAntibody a owl:Class ;
+    rdfs:subClassOf med:Biologic ;
+    rdfs:label "Monoclonal antibody"@en .
+
+med:Prescription a owl:Class ;
+    rdfs:label "Prescription"@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty med:prescribedMedication ;
+        owl:minCardinality "1"^^xsd:nonNegativeInteger
+    ] ,
+    [
+        a owl:Restriction ;
+        owl:onProperty med:prescribedBy ;
+        owl:someValuesFrom med:Physician
+    ] .
+
+###############################################################################
+# Properties
+###############################################################################
+
+med:hasPatient a owl:ObjectProperty ;
+    rdfs:label "has patient"@en ;
+    rdfs:domain med:Encounter ;
+    rdfs:range med:Patient ;
+    owl:inverseOf med:hadEncounter .
+
+med:hadEncounter a owl:ObjectProperty ;
+    rdfs:label "had encounter"@en ;
+    rdfs:domain med:Patient ;
+    rdfs:range med:Encounter .
+
+med:attendedBy a owl:ObjectProperty ;
+    rdfs:label "attended by"@en ;
+    rdfs:domain med:Encounter ;
+    rdfs:range med:Clinician .
+
+med:hasDiagnosis a owl:ObjectProperty ;
+    rdfs:label "has diagnosis"@en ;
+    rdfs:domain med:Patient ;
+    rdfs:range med:Condition .
+
+med:affects a owl:ObjectProperty ;
+    rdfs:label "affects"@en ;
+    rdfs:domain med:Condition ;
+    rdfs:range med:AnatomicalStructure .
+
+med:partOfSystem a owl:ObjectProperty ;
+    rdfs:label "part of system"@en ;
+    rdfs:domain med:AnatomicalStructure ;
+    rdfs:range med:OrganSystem .
+
+med:prescribedMedication a owl:ObjectProperty ;
+    rdfs:label "prescribed medication"@en ;
+    rdfs:domain med:Prescription ;
+    rdfs:range med:Medication .
+
+med:prescribedBy a owl:ObjectProperty ;
+    rdfs:label "prescribed by"@en ;
+    rdfs:domain med:Prescription ;
+    rdfs:range med:Clinician .
+
+med:forPatient a owl:ObjectProperty ;
+    rdfs:label "for patient"@en ;
+    rdfs:domain med:Prescription ;
+    rdfs:range med:Patient .
+
+med:performedProcedure a owl:ObjectProperty ;
+    rdfs:label "performed procedure"@en ;
+    rdfs:domain med:Encounter ;
+    rdfs:range med:Procedure .
+
+med:dob a owl:DatatypeProperty ;
+    rdfs:label "date of birth"@en ;
+    rdfs:domain med:Person ;
+    rdfs:range xsd:date .
+
+med:mrn a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "medical record number"@en ;
+    rdfs:domain med:Patient ;
+    rdfs:range xsd:string .
+
+med:dose a owl:DatatypeProperty ;
+    rdfs:label "dose"@en ;
+    rdfs:domain med:Prescription ;
+    rdfs:range xsd:decimal .
+
+med:doseUnit a owl:DatatypeProperty ;
+    rdfs:label "dose unit"@en ;
+    rdfs:domain med:Prescription ;
+    rdfs:range xsd:string .
+
+med:admissionDate a owl:DatatypeProperty ;
+    rdfs:label "admission date"@en ;
+    rdfs:domain med:InpatientEncounter ;
+    rdfs:range xsd:date .
+
+med:icd10Code a owl:DatatypeProperty ;
+    rdfs:label "ICD-10 code"@en ;
+    rdfs:domain med:Condition ;
+    rdfs:range xsd:string .
+
+###############################################################################
+# ICD concept scheme
+###############################################################################
+
+med:ICDScheme a skos:ConceptScheme ;
+    rdfs:label "ICD-10 lite scheme"@en .
+
+med:icd-I21 a skos:Concept ;
+    skos:prefLabel "Acute myocardial infarction"@en ;
+    skos:notation "I21" ;
+    skos:inScheme med:ICDScheme .
+
+med:icd-I10 a skos:Concept ;
+    skos:prefLabel "Essential hypertension"@en ;
+    skos:notation "I10" ;
+    skos:inScheme med:ICDScheme ;
+    skos:related med:icd-I21 .
+
+med:icd-J45 a skos:Concept ;
+    skos:prefLabel "Asthma"@en ;
+    skos:notation "J45" ;
+    skos:inScheme med:ICDScheme .
+
+med:icd-I63 a skos:Concept ;
+    skos:prefLabel "Cerebral infarction"@en ;
+    skos:notation "I63" ;
+    skos:inScheme med:ICDScheme ;
+    skos:broader med:icd-I21 .
+
+###############################################################################
+# Individuals
+###############################################################################
+
+med:patient-001 a med:Patient ;
+    rdfs:label "Patient 001"@en ;
+    med:mrn "MRN-000001" ;
+    med:dob "1971-03-15"^^xsd:date .
+
+med:dr-rivera a med:Cardiologist ;
+    rdfs:label "Dr. Rivera"@en .
+
+med:enc-0001 a med:InpatientEncounter ;
+    med:hasPatient med:patient-001 ;
+    med:attendedBy med:dr-rivera ;
+    med:admissionDate "2026-02-11"^^xsd:date .
+
+med:dx-hypertension-001 a med:Hypertension ;
+    med:icd10Code "I10" .
+
+med:rx-0001 a med:Prescription ;
+    med:prescribedMedication med:Lisinopril ;
+    med:prescribedBy med:dr-rivera ;
+    med:forPatient med:patient-001 ;
+    med:dose "10.0"^^xsd:decimal ;
+    med:doseUnit "mg" .
+
+med:Lisinopril a med:ACEInhibitor ;
+    rdfs:label "Lisinopril"@en .

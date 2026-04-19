@@ -1,0 +1,413 @@
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix fibo:   <https://example.com/onto/fibo-lite/> .
+
+###############################################################################
+# FIBO-lite — Financial Industry Business Ontology (fixture)
+#
+# A compact but deep financial-services ontology modeled after FIBO themes:
+# parties & legal entities, financial instruments, loans, and transactions.
+# All IRIs are under our fixture namespace; this is not official FIBO.
+#
+# Coverage goals:
+#   - deep class hierarchy (≥ 6 levels)
+#   - owl:Restriction of every major kind
+#   - owl:equivalentClass via intersectionOf
+#   - owl:disjointWith between polar concepts
+#   - owl:inverseOf across roles
+#   - SKOS concept scheme for instrument taxonomy
+###############################################################################
+
+fibo: a owl:Ontology ;
+    dct:title "FIBO-lite fixture ontology"@en ;
+    rdfs:comment "Compact FIBO-shaped fixture for testing deep class hierarchies, restrictions, and cross-concept axioms."@en ;
+    owl:versionInfo "0.1.0" ;
+    owl:imports <http://www.w3.org/2004/02/skos/core> .
+
+###############################################################################
+# Parties and Legal Entities (6-level hierarchy)
+###############################################################################
+
+fibo:Agent a owl:Class ;
+    rdfs:label "Agent"@en ;
+    skos:definition "Anything capable of initiating or participating in financial activity."@en .
+
+fibo:Party a owl:Class ;
+    rdfs:subClassOf fibo:Agent ;
+    rdfs:label "Party"@en ;
+    skos:definition "An Agent that has legal standing to hold rights or obligations."@en .
+
+fibo:NaturalPerson a owl:Class ;
+    rdfs:subClassOf fibo:Party ;
+    rdfs:label "Natural person"@en ;
+    skos:definition "A human being, as distinct from a legal entity."@en .
+
+fibo:LegalEntity a owl:Class ;
+    rdfs:subClassOf fibo:Party ;
+    rdfs:label "Legal entity"@en ;
+    skos:definition "A non-natural party recognised by law as able to enter into contracts."@en ;
+    owl:disjointWith fibo:NaturalPerson .
+
+fibo:Organization a owl:Class ;
+    rdfs:subClassOf fibo:LegalEntity ;
+    rdfs:label "Organization"@en .
+
+fibo:FinancialInstitution a owl:Class ;
+    rdfs:subClassOf fibo:Organization ;
+    rdfs:label "Financial institution"@en ;
+    skos:definition "A firm whose primary business is intermediating or trading financial claims."@en .
+
+fibo:DepositoryInstitution a owl:Class ;
+    rdfs:subClassOf fibo:FinancialInstitution ;
+    rdfs:label "Depository institution"@en .
+
+fibo:Bank a owl:Class ;
+    rdfs:subClassOf fibo:DepositoryInstitution ;
+    rdfs:label "Bank"@en .
+
+fibo:CommercialBank a owl:Class ;
+    rdfs:subClassOf fibo:Bank ;
+    rdfs:label "Commercial bank"@en .
+
+fibo:InvestmentBank a owl:Class ;
+    rdfs:subClassOf fibo:Bank ;
+    rdfs:label "Investment bank"@en ;
+    owl:disjointWith fibo:CommercialBank .
+
+fibo:CentralBank a owl:Class ;
+    rdfs:subClassOf fibo:Bank ;
+    rdfs:label "Central bank"@en ;
+    skos:definition "A bank whose liabilities serve as legal tender in its jurisdiction."@en .
+
+fibo:Broker a owl:Class ;
+    rdfs:subClassOf fibo:FinancialInstitution ;
+    rdfs:label "Broker"@en .
+
+fibo:Dealer a owl:Class ;
+    rdfs:subClassOf fibo:FinancialInstitution ;
+    rdfs:label "Dealer"@en .
+
+fibo:BrokerDealer a owl:Class ;
+    rdfs:label "Broker-dealer"@en ;
+    owl:equivalentClass [
+        a owl:Class ;
+        owl:intersectionOf ( fibo:Broker fibo:Dealer )
+    ] .
+
+###############################################################################
+# Financial Instruments (deep hierarchy with polymorphism)
+###############################################################################
+
+fibo:FinancialInstrument a owl:Class ;
+    rdfs:label "Financial instrument"@en ;
+    skos:definition "A contract giving rise to a financial asset of one party and a liability or equity of another."@en .
+
+fibo:Security a owl:Class ;
+    rdfs:subClassOf fibo:FinancialInstrument ;
+    rdfs:label "Security"@en .
+
+fibo:Equity a owl:Class ;
+    rdfs:subClassOf fibo:Security ;
+    rdfs:label "Equity security"@en ;
+    skos:definition "An ownership interest in a legal entity."@en .
+
+fibo:CommonStock a owl:Class ;
+    rdfs:subClassOf fibo:Equity ;
+    rdfs:label "Common stock"@en .
+
+fibo:PreferredStock a owl:Class ;
+    rdfs:subClassOf fibo:Equity ;
+    rdfs:label "Preferred stock"@en ;
+    owl:disjointWith fibo:CommonStock .
+
+fibo:FixedIncomeInstrument a owl:Class ;
+    rdfs:subClassOf fibo:Security ;
+    rdfs:label "Fixed-income instrument"@en ;
+    owl:disjointWith fibo:Equity .
+
+fibo:Bond a owl:Class ;
+    rdfs:subClassOf fibo:FixedIncomeInstrument ;
+    rdfs:label "Bond"@en .
+
+fibo:GovernmentBond a owl:Class ;
+    rdfs:subClassOf fibo:Bond ;
+    rdfs:label "Government bond"@en .
+
+fibo:CorporateBond a owl:Class ;
+    rdfs:subClassOf fibo:Bond ;
+    rdfs:label "Corporate bond"@en ;
+    owl:disjointWith fibo:GovernmentBond .
+
+fibo:MunicipalBond a owl:Class ;
+    rdfs:subClassOf fibo:Bond ;
+    rdfs:label "Municipal bond"@en .
+
+fibo:ConvertibleBond a owl:Class ;
+    rdfs:subClassOf fibo:CorporateBond ;
+    rdfs:label "Convertible bond"@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty fibo:convertsInto ;
+        owl:someValuesFrom fibo:Equity
+    ] .
+
+fibo:Derivative a owl:Class ;
+    rdfs:subClassOf fibo:FinancialInstrument ;
+    rdfs:label "Derivative"@en .
+
+fibo:Option a owl:Class ;
+    rdfs:subClassOf fibo:Derivative ;
+    rdfs:label "Option"@en .
+
+fibo:CallOption a owl:Class ;
+    rdfs:subClassOf fibo:Option ;
+    rdfs:label "Call option"@en .
+
+fibo:PutOption a owl:Class ;
+    rdfs:subClassOf fibo:Option ;
+    rdfs:label "Put option"@en ;
+    owl:disjointWith fibo:CallOption .
+
+fibo:Future a owl:Class ;
+    rdfs:subClassOf fibo:Derivative ;
+    rdfs:label "Future"@en .
+
+fibo:Swap a owl:Class ;
+    rdfs:subClassOf fibo:Derivative ;
+    rdfs:label "Swap"@en .
+
+fibo:InterestRateSwap a owl:Class ;
+    rdfs:subClassOf fibo:Swap ;
+    rdfs:label "Interest rate swap"@en .
+
+###############################################################################
+# Loans (hierarchy + cardinality restrictions)
+###############################################################################
+
+fibo:Loan a owl:Class ;
+    rdfs:subClassOf fibo:FinancialInstrument ;
+    rdfs:label "Loan"@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty fibo:hasBorrower ;
+        owl:minCardinality "1"^^xsd:nonNegativeInteger
+    ] ,
+    [
+        a owl:Restriction ;
+        owl:onProperty fibo:hasLender ;
+        owl:cardinality "1"^^xsd:nonNegativeInteger
+    ] .
+
+fibo:SecuredLoan a owl:Class ;
+    rdfs:subClassOf fibo:Loan ;
+    rdfs:label "Secured loan"@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty fibo:hasCollateral ;
+        owl:minCardinality "1"^^xsd:nonNegativeInteger
+    ] .
+
+fibo:UnsecuredLoan a owl:Class ;
+    rdfs:subClassOf fibo:Loan ;
+    rdfs:label "Unsecured loan"@en ;
+    owl:disjointWith fibo:SecuredLoan .
+
+fibo:Mortgage a owl:Class ;
+    rdfs:subClassOf fibo:SecuredLoan ;
+    rdfs:label "Mortgage"@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty fibo:hasCollateral ;
+        owl:allValuesFrom fibo:RealProperty
+    ] .
+
+fibo:ResidentialMortgage a owl:Class ;
+    rdfs:subClassOf fibo:Mortgage ;
+    rdfs:label "Residential mortgage"@en .
+
+fibo:CommercialMortgage a owl:Class ;
+    rdfs:subClassOf fibo:Mortgage ;
+    rdfs:label "Commercial mortgage"@en ;
+    owl:disjointWith fibo:ResidentialMortgage .
+
+fibo:RealProperty a owl:Class ;
+    rdfs:label "Real property"@en ;
+    skos:definition "Immovable property — land and attached structures."@en .
+
+###############################################################################
+# Transactions
+###############################################################################
+
+fibo:Transaction a owl:Class ;
+    rdfs:label "Transaction"@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty fibo:hasCounterparty ;
+        owl:minCardinality "2"^^xsd:nonNegativeInteger
+    ] .
+
+fibo:Trade a owl:Class ;
+    rdfs:subClassOf fibo:Transaction ;
+    rdfs:label "Trade"@en .
+
+fibo:Settlement a owl:Class ;
+    rdfs:subClassOf fibo:Transaction ;
+    rdfs:label "Settlement"@en .
+
+###############################################################################
+# Object properties (with inverses)
+###############################################################################
+
+fibo:hasCounterparty a owl:ObjectProperty ;
+    rdfs:label "has counterparty"@en ;
+    rdfs:domain fibo:Transaction ;
+    rdfs:range fibo:Party .
+
+fibo:hasBorrower a owl:ObjectProperty ;
+    rdfs:label "has borrower"@en ;
+    rdfs:domain fibo:Loan ;
+    rdfs:range fibo:Party ;
+    owl:inverseOf fibo:borrows .
+
+fibo:borrows a owl:ObjectProperty ;
+    rdfs:label "borrows"@en ;
+    rdfs:domain fibo:Party ;
+    rdfs:range fibo:Loan .
+
+fibo:hasLender a owl:ObjectProperty ;
+    rdfs:label "has lender"@en ;
+    rdfs:domain fibo:Loan ;
+    rdfs:range fibo:FinancialInstitution ;
+    owl:inverseOf fibo:lends .
+
+fibo:lends a owl:ObjectProperty ;
+    rdfs:label "lends"@en ;
+    rdfs:domain fibo:FinancialInstitution ;
+    rdfs:range fibo:Loan .
+
+fibo:hasCollateral a owl:ObjectProperty ;
+    rdfs:label "has collateral"@en ;
+    rdfs:domain fibo:SecuredLoan .
+
+fibo:convertsInto a owl:ObjectProperty ;
+    rdfs:label "converts into"@en ;
+    rdfs:domain fibo:ConvertibleBond ;
+    rdfs:range fibo:Equity .
+
+fibo:issuedBy a owl:ObjectProperty ;
+    rdfs:label "issued by"@en ;
+    rdfs:domain fibo:Security ;
+    rdfs:range fibo:LegalEntity ;
+    owl:inverseOf fibo:issues .
+
+fibo:issues a owl:ObjectProperty ;
+    rdfs:label "issues"@en ;
+    rdfs:domain fibo:LegalEntity ;
+    rdfs:range fibo:Security .
+
+###############################################################################
+# Datatype properties
+###############################################################################
+
+fibo:legalName a owl:DatatypeProperty ;
+    rdfs:label "legal name"@en ;
+    rdfs:domain fibo:LegalEntity ;
+    rdfs:range xsd:string .
+
+fibo:lei a owl:DatatypeProperty ;
+    rdfs:label "Legal Entity Identifier"@en ;
+    rdfs:domain fibo:LegalEntity ;
+    rdfs:range xsd:string .
+
+fibo:isin a owl:DatatypeProperty ;
+    rdfs:label "ISIN"@en ;
+    rdfs:domain fibo:Security ;
+    rdfs:range xsd:string .
+
+fibo:couponRate a owl:DatatypeProperty ;
+    rdfs:label "coupon rate"@en ;
+    rdfs:domain fibo:Bond ;
+    rdfs:range xsd:decimal .
+
+fibo:maturityDate a owl:DatatypeProperty ;
+    rdfs:label "maturity date"@en ;
+    rdfs:domain fibo:FixedIncomeInstrument ;
+    rdfs:range xsd:date .
+
+fibo:principalAmount a owl:DatatypeProperty ;
+    rdfs:label "principal amount"@en ;
+    rdfs:domain fibo:Loan ;
+    rdfs:range xsd:decimal .
+
+fibo:interestRate a owl:DatatypeProperty ;
+    rdfs:label "interest rate"@en ;
+    rdfs:domain fibo:Loan ;
+    rdfs:range xsd:decimal .
+
+###############################################################################
+# Individuals (sample data for query / alignment tests)
+###############################################################################
+
+fibo:jpmorgan a fibo:CommercialBank , fibo:InvestmentBank ;
+    rdfs:label "JPMorgan Chase"@en ;
+    fibo:legalName "JPMorgan Chase & Co." ;
+    fibo:lei "7H6GLXDRUGQFU57RNE97" .
+
+fibo:goldmansachs a fibo:InvestmentBank ;
+    rdfs:label "Goldman Sachs"@en ;
+    fibo:legalName "The Goldman Sachs Group, Inc." ;
+    fibo:lei "784F5XWPLTWKTBV3E584" .
+
+fibo:federalReserve a fibo:CentralBank ;
+    rdfs:label "Federal Reserve"@en ;
+    fibo:legalName "Federal Reserve System" .
+
+fibo:apple a fibo:Organization ;
+    rdfs:label "Apple Inc."@en ;
+    fibo:legalName "Apple Inc." ;
+    fibo:lei "HWUPKR0MPOU8FGXBT394" .
+
+fibo:aaplCommonStock a fibo:CommonStock ;
+    rdfs:label "Apple Common Stock"@en ;
+    fibo:isin "US0378331005" ;
+    fibo:issuedBy fibo:apple .
+
+fibo:ust10y a fibo:GovernmentBond ;
+    rdfs:label "US Treasury 10-Year"@en ;
+    fibo:couponRate "0.04"^^xsd:decimal ;
+    fibo:maturityDate "2034-05-15"^^xsd:date .
+
+###############################################################################
+# Instrument taxonomy as a SKOS concept scheme (parallel to OWL hierarchy)
+###############################################################################
+
+fibo:InstrumentTaxonomy a skos:ConceptScheme ;
+    rdfs:label "Instrument taxonomy"@en ;
+    skos:prefLabel "Instrument Taxonomy"@en .
+
+fibo:conceptEquity a skos:Concept ;
+    skos:prefLabel "Equity"@en ;
+    skos:altLabel "Shares"@en ;
+    skos:inScheme fibo:InstrumentTaxonomy ;
+    skos:topConceptOf fibo:InstrumentTaxonomy .
+
+fibo:conceptFixedIncome a skos:Concept ;
+    skos:prefLabel "Fixed Income"@en ;
+    skos:altLabel "Debt"@en ;
+    skos:inScheme fibo:InstrumentTaxonomy ;
+    skos:topConceptOf fibo:InstrumentTaxonomy ;
+    skos:related fibo:conceptEquity .
+
+fibo:conceptBond a skos:Concept ;
+    skos:prefLabel "Bond"@en ;
+    skos:inScheme fibo:InstrumentTaxonomy ;
+    skos:broader fibo:conceptFixedIncome .
+
+fibo:conceptDerivative a skos:Concept ;
+    skos:prefLabel "Derivative"@en ;
+    skos:inScheme fibo:InstrumentTaxonomy ;
+    skos:topConceptOf fibo:InstrumentTaxonomy .

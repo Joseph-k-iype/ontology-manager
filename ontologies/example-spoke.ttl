@@ -1,0 +1,63 @@
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix acme:   <https://example.com/acme-sales/> .
+
+acme: a owl:Ontology ;
+    rdfs:label "ACME Sales spoke"@en ;
+    rdfs:comment "A small example domain ontology used for smoke-testing the importer."@en ;
+    owl:versionInfo "0.1.0" .
+
+#################
+# Classes
+#################
+
+acme:Customer a owl:Class ;
+    rdfs:label "Customer"@en ;
+    skos:definition "A person or organization that purchases products from ACME."@en .
+
+acme:Product a owl:Class ;
+    rdfs:label "Product"@en ;
+    skos:definition "Anything ACME sells."@en .
+
+acme:Subscription a owl:Class ;
+    rdfs:subClassOf acme:Product ;
+    rdfs:label "Subscription"@en ;
+    skos:altLabel "Recurring Plan"@en ;
+    skos:definition "A time-bounded, recurring Product commitment."@en .
+
+acme:Order a owl:Class ;
+    rdfs:label "Order"@en ;
+    skos:definition "A customer's request to buy one or more products."@en .
+
+#################
+# Properties
+#################
+
+acme:hasEmail a owl:DatatypeProperty ;
+    rdfs:label "has email"@en ;
+    rdfs:domain acme:Customer ;
+    rdfs:range xsd:string .
+
+acme:placedBy a owl:ObjectProperty ;
+    rdfs:label "placed by"@en ;
+    rdfs:domain acme:Order ;
+    rdfs:range acme:Customer .
+
+acme:includes a owl:ObjectProperty ;
+    rdfs:label "includes"@en ;
+    rdfs:domain acme:Order ;
+    rdfs:range acme:Product .
+
+#################
+# Individuals
+#################
+
+acme:alice a acme:Customer ;
+    rdfs:label "Alice"@en ;
+    acme:hasEmail "alice@example.com" .
+
+acme:plan-basic a acme:Subscription ;
+    rdfs:label "Basic Plan"@en .

@@ -1,0 +1,74 @@
+services:
+  falkordb:
+    image: falkordb/falkordb:latest
+    container_name: semantic-falkordb
+    # Bind FalkorDB and its browser to loopback only. Inside the compose
+    # network the `backend` service reaches it via `falkordb:6379` without
+    # needing a host port. If you need direct host access for debugging,
+    # add a password (redis.conf `requirepass`) and keep the loopback bind.
+    ports:
+      - "127.0.0.1:6379:6379"
+      - "127.0.0.1:3001:3000"
+    volumes:
+      - falkordb_data:/var/lib/falkordb/data
+      - ./infra/falkor/redis.conf:/etc/redis/redis.conf:ro
+    command: ["redis-server", "/etc/redis/redis.conf", "--loadmodule", "/FalkorDB/bin/src/falkordb.so"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: semantic-backend
+    depends_on:
+      falkordb:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      FALKOR_HOST: falkordb
+      FALKOR_PORT: 6379
+      CONFIG_PATH: /app/config.yaml
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./backend:/app/backend
+      - ./config.yaml:/app/config.yaml:ro
+      - ./ontologies:/app/ontologies:ro
+      - ./shared:/app/shared
+      - ./infra:/app/infra:ro
+      - backend_sqlite:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: semantic-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "5173:5173"
+    env_file:
+      - .env
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      NODE_ENV: development
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+
+volumes:
+  falkordb_data:
+  backend_sqlite:

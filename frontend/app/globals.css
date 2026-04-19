@@ -1,0 +1,152 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ------------------------------------------------------------------
+ * Editorial palette — warm parchment, deep ink, ember accent.
+ * No Inter/Roboto/Arial anywhere. No purple-on-white. No "default CSS".
+ * ------------------------------------------------------------------ */
+
+@layer base {
+  :root {
+    /* Core surfaces (HSL triples; fed through hsl(var(--…)) ) */
+    --parchment: 35 30% 95%;   /* warm off-white */
+    --parchment-deep: 34 22% 90%;
+    --ink: 30 14% 9%;          /* near-black with warm bias */
+    --ink-soft: 30 10% 22%;
+    --ink-muted: 30 8% 44%;
+    --ink-faint: 30 8% 62%;
+    --ember: 14 72% 38%;       /* deep ember / cognac accent */
+    --ember-deep: 14 80% 30%;
+    --moss: 150 28% 32%;       /* spoke / accepted */
+    --slate: 210 24% 34%;      /* hub */
+    --amber: 38 82% 52%;       /* alignment highlight */
+
+    /* shadcn/radix token aliasing so existing components inherit the new palette */
+    --background: var(--parchment);
+    --foreground: var(--ink);
+    --card: var(--parchment);
+    --card-foreground: var(--ink);
+    --primary: var(--ink);
+    --primary-foreground: var(--parchment);
+    --muted: var(--parchment-deep);
+    --muted-foreground: var(--ink-muted);
+    --accent: var(--ember);
+    --accent-foreground: var(--parchment);
+    --destructive: 0 65% 42%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 30 14% 9% / 0.12; /* falls back in places that use hsl() */
+    --input: 30 14% 9%;
+    --ring: 14 72% 38%;
+    --radius: 0.25rem;
+  }
+
+  .dark {
+    /* Night library: ink base, warm highlights */
+    --parchment: 30 10% 8%;
+    --parchment-deep: 30 8% 13%;
+    --ink: 35 30% 95%;
+    --ink-soft: 35 20% 85%;
+    --ink-muted: 35 12% 65%;
+    --ink-faint: 35 8% 45%;
+    --ember: 18 82% 60%;
+    --ember-deep: 14 78% 52%;
+    --moss: 150 34% 60%;
+    --slate: 210 28% 68%;
+    --amber: 38 88% 62%;
+
+    --background: var(--parchment);
+    --foreground: var(--ink);
+    --card: var(--parchment-deep);
+    --card-foreground: var(--ink);
+    --primary: var(--ink);
+    --primary-foreground: var(--parchment);
+    --muted: var(--parchment-deep);
+    --muted-foreground: var(--ink-muted);
+    --accent: var(--ember);
+    --accent-foreground: var(--parchment);
+    --destructive: 0 60% 48%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 35 30% 95% / 0.12;
+    --input: 35 30% 95%;
+    --ring: 18 82% 60%;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: hsl(var(--parchment));
+    color: hsl(var(--ink));
+    font-feature-settings: "ss01", "ss02", "liga", "calt";
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    font-feature-settings: "ss01", "liga", "dlig";
+    letter-spacing: -0.015em;
+  }
+
+  ::selection {
+    background: hsl(var(--ember) / 0.28);
+    color: hsl(var(--ink));
+  }
+}
+
+@layer components {
+  .input {
+    @apply w-full rounded-sm border border-ink/15 bg-parchment/80 px-3 py-2 font-mono text-sm text-ink placeholder:text-ink/40 focus:border-ember focus:outline-none focus:ring-1 focus:ring-ember/30;
+  }
+
+  .surface {
+    @apply rounded-sm border border-ink/10 bg-parchment/60 backdrop-blur-sm;
+  }
+
+  .surface-strong {
+    @apply rounded-sm border border-ink/12 bg-parchment-deep/80 backdrop-blur-md;
+  }
+
+  .stat-value {
+    font-family: var(--font-display);
+    font-variation-settings: "opsz" 144, "SOFT" 30;
+    @apply text-4xl font-light tabular-nums tracking-tight text-ink;
+  }
+
+  .eyebrow {
+    @apply font-mono text-[10px] uppercase tracking-[0.22em] text-ink/50;
+  }
+
+  .hairline {
+    @apply h-px bg-gradient-to-r from-transparent via-ink/20 to-transparent;
+  }
+
+  .rule {
+    @apply h-px w-12 bg-ember;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+
+  /* Subtle film grain; driven by CSS only so it ships in the static build. */
+  .grain::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.035;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.7'/></svg>");
+  }
+}

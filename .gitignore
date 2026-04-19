@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Node
+node_modules/
+.next/
+.turbo/
+.npm/
+*.tsbuildinfo
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Env / secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Local data
+backups/
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Generated
+shared/ts/generated/
+shared/openapi.yaml.bak
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/

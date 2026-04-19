@@ -1,0 +1,397 @@
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix iot:    <https://example.com/onto/iot-assets/> .
+
+###############################################################################
+# IoT-assets — Industrial digital-twin fixture
+#
+# Deep mereology (Site ⊃ Building ⊃ Floor ⊃ Room ⊃ Asset ⊃ Subassembly ⊃ Sensor),
+# a second hierarchy for sensor kinds, and observation/measurement classes.
+#
+# Designed to exercise:
+#   - 7-level subClassOf chain
+#   - owl:inverseOf on containment
+#   - owl:TransitiveProperty for 'located-in' closures
+#   - owl:FunctionalProperty (each sensor has exactly one host)
+#   - someValuesFrom / allValuesFrom / minCardinality restrictions
+#   - owl:equivalentClass via intersection
+###############################################################################
+
+iot: a owl:Ontology ;
+    dct:title "IoT Assets fixture ontology"@en ;
+    rdfs:comment "A deep industrial-IoT / digital-twin fixture for testing spatial containment, observation chains, and sensor taxonomies."@en ;
+    owl:versionInfo "0.1.0" .
+
+###############################################################################
+# Spatial mereology (the deep containment hierarchy)
+###############################################################################
+
+iot:SpatialThing a owl:Class ;
+    rdfs:label "Spatial thing"@en ;
+    skos:definition "Anything that has location and physical extent."@en .
+
+iot:Site a owl:Class ;
+    rdfs:subClassOf iot:SpatialThing ;
+    rdfs:label "Site"@en ;
+    skos:definition "A contiguous parcel of land owned or leased by an organization."@en .
+
+iot:IndustrialSite a owl:Class ;
+    rdfs:subClassOf iot:Site ;
+    rdfs:label "Industrial site"@en .
+
+iot:Plant a owl:Class ;
+    rdfs:subClassOf iot:IndustrialSite ;
+    rdfs:label "Plant"@en ;
+    skos:definition "A manufacturing or process-industry facility."@en .
+
+iot:Building a owl:Class ;
+    rdfs:subClassOf iot:SpatialThing ;
+    rdfs:label "Building"@en .
+
+iot:Floor a owl:Class ;
+    rdfs:subClassOf iot:SpatialThing ;
+    rdfs:label "Floor"@en .
+
+iot:Room a owl:Class ;
+    rdfs:subClassOf iot:SpatialThing ;
+    rdfs:label "Room"@en .
+
+iot:Zone a owl:Class ;
+    rdfs:subClassOf iot:SpatialThing ;
+    rdfs:label "Zone"@en ;
+    skos:definition "A named sub-region within a room or floor."@en .
+
+###############################################################################
+# Assets (another deep hierarchy)
+###############################################################################
+
+iot:Asset a owl:Class ;
+    rdfs:subClassOf iot:SpatialThing ;
+    rdfs:label "Asset"@en ;
+    skos:definition "A trackable physical object that an organization owns or operates."@en .
+
+iot:Equipment a owl:Class ;
+    rdfs:subClassOf iot:Asset ;
+    rdfs:label "Equipment"@en .
+
+iot:Machine a owl:Class ;
+    rdfs:subClassOf iot:Equipment ;
+    rdfs:label "Machine"@en .
+
+iot:RotatingMachine a owl:Class ;
+    rdfs:subClassOf iot:Machine ;
+    rdfs:label "Rotating machine"@en .
+
+iot:Motor a owl:Class ;
+    rdfs:subClassOf iot:RotatingMachine ;
+    rdfs:label "Motor"@en .
+
+iot:Pump a owl:Class ;
+    rdfs:subClassOf iot:RotatingMachine ;
+    rdfs:label "Pump"@en .
+
+iot:CentrifugalPump a owl:Class ;
+    rdfs:subClassOf iot:Pump ;
+    rdfs:label "Centrifugal pump"@en .
+
+iot:Compressor a owl:Class ;
+    rdfs:subClassOf iot:RotatingMachine ;
+    rdfs:label "Compressor"@en .
+
+iot:HVACUnit a owl:Class ;
+    rdfs:subClassOf iot:Equipment ;
+    rdfs:label "HVAC unit"@en .
+
+iot:Boiler a owl:Class ;
+    rdfs:subClassOf iot:Equipment ;
+    rdfs:label "Boiler"@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty iot:hasOperatingTemperature ;
+        owl:someValuesFrom xsd:decimal
+    ] .
+
+iot:Valve a owl:Class ;
+    rdfs:subClassOf iot:Equipment ;
+    rdfs:label "Valve"@en .
+
+iot:Tank a owl:Class ;
+    rdfs:subClassOf iot:Equipment ;
+    rdfs:label "Tank"@en .
+
+###############################################################################
+# Sensors and observations
+###############################################################################
+
+iot:Sensor a owl:Class ;
+    rdfs:subClassOf iot:Asset ;
+    rdfs:label "Sensor"@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty iot:observes ;
+        owl:someValuesFrom iot:ObservableProperty
+    ] ,
+    [
+        a owl:Restriction ;
+        owl:onProperty iot:hostedBy ;
+        owl:cardinality "1"^^xsd:nonNegativeInteger
+    ] .
+
+iot:TemperatureSensor a owl:Class ;
+    rdfs:subClassOf iot:Sensor ;
+    rdfs:label "Temperature sensor"@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty iot:observes ;
+        owl:allValuesFrom iot:Temperature
+    ] .
+
+iot:PressureSensor a owl:Class ;
+    rdfs:subClassOf iot:Sensor ;
+    rdfs:label "Pressure sensor"@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty iot:observes ;
+        owl:allValuesFrom iot:Pressure
+    ] .
+
+iot:VibrationSensor a owl:Class ;
+    rdfs:subClassOf iot:Sensor ;
+    rdfs:label "Vibration sensor"@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty iot:observes ;
+        owl:allValuesFrom iot:Vibration
+    ] .
+
+iot:FlowSensor a owl:Class ;
+    rdfs:subClassOf iot:Sensor ;
+    rdfs:label "Flow sensor"@en .
+
+iot:HumiditySensor a owl:Class ;
+    rdfs:subClassOf iot:Sensor ;
+    rdfs:label "Humidity sensor"@en .
+
+iot:SmartMeter a owl:Class ;
+    rdfs:label "Smart meter"@en ;
+    owl:equivalentClass [
+        a owl:Class ;
+        owl:intersectionOf ( iot:Sensor [
+            a owl:Restriction ;
+            owl:onProperty iot:reports ;
+            owl:someValuesFrom iot:EnergyUsage
+        ] )
+    ] .
+
+iot:Actuator a owl:Class ;
+    rdfs:subClassOf iot:Asset ;
+    rdfs:label "Actuator"@en ;
+    owl:disjointWith iot:Sensor .
+
+###############################################################################
+# Observable properties (second hierarchy)
+###############################################################################
+
+iot:ObservableProperty a owl:Class ;
+    rdfs:label "Observable property"@en .
+
+iot:Temperature a owl:Class ;
+    rdfs:subClassOf iot:ObservableProperty ;
+    rdfs:label "Temperature"@en .
+
+iot:Pressure a owl:Class ;
+    rdfs:subClassOf iot:ObservableProperty ;
+    rdfs:label "Pressure"@en ;
+    owl:disjointWith iot:Temperature .
+
+iot:Vibration a owl:Class ;
+    rdfs:subClassOf iot:ObservableProperty ;
+    rdfs:label "Vibration"@en .
+
+iot:FlowRate a owl:Class ;
+    rdfs:subClassOf iot:ObservableProperty ;
+    rdfs:label "Flow rate"@en .
+
+iot:Humidity a owl:Class ;
+    rdfs:subClassOf iot:ObservableProperty ;
+    rdfs:label "Humidity"@en .
+
+iot:EnergyUsage a owl:Class ;
+    rdfs:subClassOf iot:ObservableProperty ;
+    rdfs:label "Energy usage"@en .
+
+###############################################################################
+# Measurements and events
+###############################################################################
+
+iot:Measurement a owl:Class ;
+    rdfs:label "Measurement"@en ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty iot:measuredAt ;
+        owl:cardinality "1"^^xsd:nonNegativeInteger
+    ] ,
+    [
+        a owl:Restriction ;
+        owl:onProperty iot:measuredBy ;
+        owl:cardinality "1"^^xsd:nonNegativeInteger
+    ] .
+
+iot:Alarm a owl:Class ;
+    rdfs:label "Alarm"@en ;
+    rdfs:subClassOf iot:Measurement .
+
+iot:CriticalAlarm a owl:Class ;
+    rdfs:subClassOf iot:Alarm ;
+    rdfs:label "Critical alarm"@en .
+
+iot:MaintenanceEvent a owl:Class ;
+    rdfs:label "Maintenance event"@en .
+
+###############################################################################
+# Object properties
+###############################################################################
+
+iot:locatedIn a owl:ObjectProperty , owl:TransitiveProperty ;
+    rdfs:label "located in"@en ;
+    rdfs:domain iot:SpatialThing ;
+    rdfs:range iot:SpatialThing ;
+    owl:inverseOf iot:contains .
+
+iot:contains a owl:ObjectProperty , owl:TransitiveProperty ;
+    rdfs:label "contains"@en ;
+    rdfs:domain iot:SpatialThing ;
+    rdfs:range iot:SpatialThing .
+
+iot:hasPart a owl:ObjectProperty , owl:TransitiveProperty ;
+    rdfs:label "has part"@en ;
+    rdfs:domain iot:Asset ;
+    rdfs:range iot:Asset ;
+    owl:inverseOf iot:partOf .
+
+iot:partOf a owl:ObjectProperty , owl:TransitiveProperty ;
+    rdfs:label "part of"@en .
+
+iot:hostedBy a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "hosted by"@en ;
+    rdfs:domain iot:Sensor ;
+    rdfs:range iot:Asset ;
+    owl:inverseOf iot:hosts .
+
+iot:hosts a owl:ObjectProperty ;
+    rdfs:label "hosts"@en ;
+    rdfs:domain iot:Asset ;
+    rdfs:range iot:Sensor .
+
+iot:observes a owl:ObjectProperty ;
+    rdfs:label "observes"@en ;
+    rdfs:domain iot:Sensor ;
+    rdfs:range iot:ObservableProperty .
+
+iot:reports a owl:ObjectProperty ;
+    rdfs:label "reports"@en ;
+    rdfs:domain iot:Sensor ;
+    rdfs:range iot:ObservableProperty .
+
+iot:measuredBy a owl:ObjectProperty ;
+    rdfs:label "measured by"@en ;
+    rdfs:domain iot:Measurement ;
+    rdfs:range iot:Sensor .
+
+iot:measuredAt a owl:DatatypeProperty ;
+    rdfs:label "measured at"@en ;
+    rdfs:domain iot:Measurement ;
+    rdfs:range xsd:dateTime .
+
+iot:measurementValue a owl:DatatypeProperty ;
+    rdfs:label "measurement value"@en ;
+    rdfs:domain iot:Measurement ;
+    rdfs:range xsd:decimal .
+
+iot:measurementUnit a owl:DatatypeProperty ;
+    rdfs:label "measurement unit"@en ;
+    rdfs:domain iot:Measurement ;
+    rdfs:range xsd:string .
+
+iot:triggered a owl:ObjectProperty ;
+    rdfs:label "triggered"@en ;
+    rdfs:domain iot:Measurement ;
+    rdfs:range iot:Alarm .
+
+iot:hasOperatingTemperature a owl:DatatypeProperty ;
+    rdfs:label "operating temperature"@en ;
+    rdfs:domain iot:Equipment ;
+    rdfs:range xsd:decimal .
+
+iot:assetTag a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "asset tag"@en ;
+    rdfs:domain iot:Asset ;
+    rdfs:range xsd:string .
+
+iot:manufacturer a owl:DatatypeProperty ;
+    rdfs:label "manufacturer"@en ;
+    rdfs:domain iot:Asset ;
+    rdfs:range xsd:string .
+
+iot:serialNumber a owl:DatatypeProperty ;
+    rdfs:label "serial number"@en ;
+    rdfs:domain iot:Asset ;
+    rdfs:range xsd:string .
+
+###############################################################################
+# Individuals — a small deep-twin fixture
+###############################################################################
+
+iot:site-houston a iot:IndustrialSite ;
+    rdfs:label "Houston Refinery Site"@en ;
+    iot:assetTag "SITE-HOU-01" .
+
+iot:plant-hou-01 a iot:Plant ;
+    rdfs:label "Houston Plant 01"@en ;
+    iot:locatedIn iot:site-houston ;
+    iot:assetTag "PLANT-HOU-01" .
+
+iot:building-a a iot:Building ;
+    rdfs:label "Building A"@en ;
+    iot:locatedIn iot:plant-hou-01 .
+
+iot:floor-3 a iot:Floor ;
+    rdfs:label "Floor 3"@en ;
+    iot:locatedIn iot:building-a .
+
+iot:room-mechanical a iot:Room ;
+    rdfs:label "Mechanical Room 3-42"@en ;
+    iot:locatedIn iot:floor-3 .
+
+iot:pump-01 a iot:CentrifugalPump ;
+    rdfs:label "Centrifugal Pump P-01"@en ;
+    iot:locatedIn iot:room-mechanical ;
+    iot:manufacturer "Sulzer" ;
+    iot:serialNumber "SLZ-778-0912" ;
+    iot:assetTag "P-01" .
+
+iot:sensor-temp-01 a iot:TemperatureSensor ;
+    rdfs:label "Temperature Sensor T-01"@en ;
+    iot:hostedBy iot:pump-01 ;
+    iot:observes iot:Temperature .
+
+iot:sensor-vib-01 a iot:VibrationSensor ;
+    rdfs:label "Vibration Sensor V-01"@en ;
+    iot:hostedBy iot:pump-01 ;
+    iot:observes iot:Vibration .
+
+iot:m-0001 a iot:Measurement ;
+    iot:measuredBy iot:sensor-temp-01 ;
+    iot:measuredAt "2026-04-19T09:15:00Z"^^xsd:dateTime ;
+    iot:measurementValue "78.4"^^xsd:decimal ;
+    iot:measurementUnit "degC" .
+
+iot:m-0002 a iot:Measurement ;
+    iot:measuredBy iot:sensor-vib-01 ;
+    iot:measuredAt "2026-04-19T09:15:00Z"^^xsd:dateTime ;
+    iot:measurementValue "6.1"^^xsd:decimal ;
+    iot:measurementUnit "mm/s" .
