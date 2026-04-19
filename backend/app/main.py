@@ -28,6 +28,7 @@ from app.governance.versions import VersionService
 from app.llm import LLMClient
 from app.llm.schema_context import SchemaContextBuilder
 from app.ontology.service import OntologyService
+from app.projects.service import ProjectService
 from app.query import CypherExecutor
 from app.reasoner import Materializer
 from app.shacl.service import ShaclService
@@ -64,6 +65,10 @@ async def lifespan(app: FastAPI):
 
     prov_service = ProvService(falkor=falkor)
     ontology_service.set_prov(prov_service)
+
+    project_service = ProjectService(sqlite_path=SQLITE_PATH)
+    project_service.set_prov(prov_service)
+    await project_service.init_schema()
 
     materializer = Materializer(falkor=falkor, ontology=ontology_service)
     materializer.set_prov(prov_service)
@@ -112,6 +117,7 @@ async def lifespan(app: FastAPI):
     app.state.alignment_rerank_agent = alignment_rerank_agent
     app.state.alignment_suggester = alignment_suggester
     app.state.prov_service = prov_service
+    app.state.project_service = project_service
 
     try:
         yield

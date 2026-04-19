@@ -20,8 +20,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
+from typing import TYPE_CHECKING
 
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Depends, Header, HTTPException, Request, status
+
+if TYPE_CHECKING:
+    from app.projects.models import ProjectRole
 
 
 class Role(str, Enum):
@@ -75,6 +79,64 @@ def require_role(*allowed: Role):
                 detail={
                     "message": f"role '{identity.role.value}' not permitted",
                     "allowed": sorted(r.value for r in allowed_set),
+                },
+            )
+        return identity
+
+    return _guard
+
+
+def require_project_role(required: "ProjectRole", *, path_param: str = "project_id"):
+    """Return a dependency enforcing the required project-scoped role.
+
+    Reads the project id from the matching path parameter, resolves the
+    caller's membership on that project via `ProjectService`, and falls
+    back to the global role → project role mapping declared in
+    `app.projects.models.PROJECT_ROLE_GLOBAL_FALLBACK`.
+
+    Usage:
+        @router.get("/projects/{project_id}/systems")
+        async def list_systems(
+            project_id: int,
+            _: Identity = Depends(require_project_role(ProjectRole.VIEWER)),
+        ): ...
+    """
+
+    async def _guard(
+        request: Request,
+        identity: Identity = Depends(current_identity),
+    ) -> Identity:
+        project_id_raw = request.path_params.get(path_param)
+        if project_id_raw is None:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail={"message": f"require_project_role: missing path param '{path_param}'"},
+            )
+        try:
+            project_id = int(project_id_raw)
+        except (TypeError, ValueError):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"message": f"invalid project id: {project_id_raw!r}"},
+            )
+        service = getattr(request.app.state, "project_service", None)
+        if service is None:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail={"message": "project service not initialized"},
+            )
+        ok = await service.actor_has_project_role(
+            actor=identity.actor,
+            global_role=identity.role,
+            project_id=project_id,
+            required=required,
+        )
+        if not ok:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={
+                    "message": f"project role '{required.value}' required",
+                    "projectId": project_id,
                 },
             )
         return identity

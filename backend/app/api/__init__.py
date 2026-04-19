@@ -6,6 +6,7 @@ from app.api.activities import router as activities_router
 from app.api.alignments import router as alignments_router
 from app.api.health import router as health_router
 from app.api.ontologies import router as ontologies_router
+from app.api.projects import router as projects_router
 from app.api.query import router as query_router
 from app.api.reasoner import router as reasoner_router
 from app.api.shapes import router as shapes_router
@@ -20,5 +21,6 @@ api_router.include_router(versions_router)
 api_router.include_router(query_router)
 api_router.include_router(alignments_router)
 api_router.include_router(activities_router)
+api_router.include_router(projects_router)
 
 __all__ = ["api_router"]
