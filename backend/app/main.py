@@ -18,6 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.agents import AlignmentRerankAgent, NL2CypherAgent
 from app.alignment import AlignmentRepo, AlignmentSuggester
 from app.api import api_router
+from app.bindings import BindingRepo, BindingService
 from app.config import get_config, get_settings
 from app.core.logging import configure_logging, get_logger
 from app.core.security import RateLimitMiddleware, SecurityHeadersMiddleware
@@ -132,6 +133,16 @@ async def lifespan(app: FastAPI):
     app.state.project_service = project_service
     app.state.anchor_repo = anchor_repo
     app.state.thing_tree_builder = thing_tree_builder
+
+    binding_repo = BindingRepo(sqlite_path=SQLITE_PATH)
+    await binding_repo.init_schema()
+    binding_service = BindingService(
+        repo=binding_repo,
+        falkor=falkor,
+        project_service=project_service,
+    )
+    app.state.binding_repo = binding_repo
+    app.state.binding_service = binding_service
 
     try:
         yield

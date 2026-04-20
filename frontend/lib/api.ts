@@ -424,6 +424,77 @@ export const projectsApi = {
     ),
 };
 
+export type BindingMode = "materialize" | "virtual" | "hybrid";
+export type IngestStatus = "pending" | "running" | "ok" | "failed" | "schema_drift";
+
+export interface PredicateSpecPayload {
+  predicate: string;
+  column: string;
+  datatype?: string | null;
+}
+
+export interface BindingRecord {
+  id: number;
+  projectId: number;
+  ontologySlug: string;
+  classIri: string;
+  datasourceId: number;
+  mode: BindingMode;
+  table: string;
+  pkColumn: string;
+  labelColumn: string | null;
+  iriTemplate: string;
+  predicates: PredicateSpecPayload[];
+  refreshCron: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BindingCreatePayload {
+  classIri: string;
+  ontologySlug: string;
+  datasourceId: number;
+  mode: BindingMode;
+  table: string;
+  pkColumn: string;
+  labelColumn?: string | null;
+  iriTemplate: string;
+  predicates?: PredicateSpecPayload[];
+  refreshCron?: string | null;
+}
+
+export interface IngestRunRecord {
+  id: number;
+  bindingId: number;
+  startedAt: string;
+  finishedAt: string | null;
+  rowsSeen: number;
+  rowsUpserted: number;
+  status: IngestStatus;
+  error: string | null;
+}
+
+export const bindingsApi = {
+  list: (projectId: number, classIri?: string) => {
+    const qs = classIri ? `?classIri=${encodeURIComponent(classIri)}` : "";
+    return request<BindingRecord[]>(`/api/v1/projects/${projectId}/bindings${qs}`);
+  },
+  create: (projectId: number, payload: BindingCreatePayload) =>
+    request<BindingRecord>(`/api/v1/projects/${projectId}/bindings`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  delete: (bindingId: number) =>
+    request<void>(`/api/v1/bindings/${bindingId}`, { method: "DELETE" }),
+  ingest: (bindingId: number, maxRows?: number) =>
+    request<IngestRunRecord>(`/api/v1/bindings/${bindingId}/ingest`, {
+      method: "POST",
+      body: JSON.stringify(maxRows !== undefined ? { maxRows } : {}),
+    }),
+  listRuns: (bindingId: number, limit = 20) =>
+    request<IngestRunRecord[]>(`/api/v1/bindings/${bindingId}/runs?limit=${limit}`),
+};
+
 export interface VersionRecord {
   id: number;
   ontologySlug: string;

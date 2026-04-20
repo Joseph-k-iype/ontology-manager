@@ -404,6 +404,38 @@ class ProjectService:
         s = await self.get_system(db.system_id)
         return s.project_id
 
+    async def get_datasource_for_project(
+        self, *, project_id: int, datasource_id: int
+    ) -> DataSource:
+        """Raise NotFoundError if the datasource isn't in this project's chain."""
+        owner = await self.project_id_for_datasource(datasource_id)
+        if owner != project_id:
+            raise NotFoundError(
+                f"DataSource {datasource_id} does not belong to project {project_id}"
+            )
+        return await self.get_datasource(datasource_id)
+
+    async def record_activity(
+        self,
+        *,
+        type_: str,
+        project_id: int | None = None,
+        datasource_id: int | None = None,
+        actor: str = "system",
+        role: str | None = None,
+        payload: dict[str, Any] | None = None,
+    ) -> None:
+        """Public shim for other services to emit PROV activities
+        through the same wire that project mutations use."""
+        await self._record_prov(
+            type_,
+            project_id=project_id,
+            datasource_id=datasource_id,
+            actor=actor,
+            role=role,
+            payload=payload,
+        )
+
     async def create_datasource(
         self,
         *,
