@@ -61,16 +61,16 @@ export default function AtlasPage() {
 
   const { nodes, edges } = useMemo(() => {
     const data = (tree.data as ThingTreeResponse | undefined) ?? null;
-    if (!data) return { nodes: [], edges: [] };
+    if (!data) return { nodes: [] as Node[], edges: [] as Edge[] };
 
-    const rfNodes: Node<AtlasNodeData>[] = data.nodes.map((n) => {
+    const rfNodes: Node[] = data.nodes.map((n) => {
       const color =
         n.projectIds.length > 0 ? projectColors[n.projectIds[0]] : undefined;
       return {
         id: n.iri,
         type: "atlas",
         position: { x: 0, y: 0 },
-        data: { ...n, projectColor: color },
+        data: { ...n, projectColor: color } as unknown as Record<string, unknown>,
       };
     });
 
@@ -96,7 +96,7 @@ export default function AtlasPage() {
       labelStyle: { fontSize: 9, fill: "rgba(40,30,25,0.55)" },
     }));
 
-    return dagreLayout<AtlasNodeData>(rfNodes, rfEdges, {
+    return dagreLayout(rfNodes, rfEdges, {
       rankdir: "TB",
       ranksep: 110,
       nodesep: 48,
@@ -201,7 +201,7 @@ export default function AtlasPage() {
               zoomable
               maskColor="rgba(248,241,225,0.65)"
               nodeColor={(n) => {
-                const d = n.data as AtlasNodeData | undefined;
+                const d = n.data as unknown as AtlasNodeData | undefined;
                 if (!d) return "#d05e2c";
                 if (d.source === "core") return "#d05e2c";
                 if (d.projectColor) return d.projectColor;

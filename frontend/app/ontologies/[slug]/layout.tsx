@@ -16,6 +16,7 @@ export default function OntologyLayout({
   const pathname = usePathname();
 
   const tabs: { href: Route; label: string }[] = [
+    { href: `/ontologies/${slug}/canvas` as Route, label: "Canvas" },
     { href: `/ontologies/${slug}/classes` as Route, label: "Classes" },
     { href: `/ontologies/${slug}/individuals` as Route, label: "Individuals" },
     { href: `/ontologies/${slug}/shapes` as Route, label: "Shapes" },

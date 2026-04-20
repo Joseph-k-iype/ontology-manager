@@ -265,6 +265,22 @@ async def delete_class(slug: str, iri: str, request: Request) -> Response:
 # ---- Property CRUD -----------------------------------------------------------
 
 
+@router.get("/{slug}/object-properties")
+async def list_object_properties(slug: str, request: Request) -> list[dict[str, Any]]:
+    try:
+        return await _service(request).list_object_properties(slug)
+    except DomainError as exc:
+        raise HTTPException(status_code=exc.http_status, detail={"code": exc.code, "message": str(exc)})
+
+
+@router.get("/{slug}/datatype-properties")
+async def list_datatype_properties(slug: str, request: Request) -> list[dict[str, Any]]:
+    try:
+        return await _service(request).list_datatype_properties(slug)
+    except DomainError as exc:
+        raise HTTPException(status_code=exc.http_status, detail={"code": exc.code, "message": str(exc)})
+
+
 @router.post(
     "/{slug}/object-properties",
     status_code=201,

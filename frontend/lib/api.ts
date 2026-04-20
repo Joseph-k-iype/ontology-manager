@@ -75,6 +75,76 @@ export interface ClassNode {
   parent: string | null;
 }
 
+export interface ClassDetail {
+  iri: string;
+  label: string | null;
+  labels: LiteralRecord[];
+  comments: LiteralRecord[];
+  definitions: LiteralRecord[];
+  prefLabels: LiteralRecord[];
+  altLabels: LiteralRecord[];
+  deprecated: boolean;
+  parents: string[];
+}
+
+export interface ClassUpsertPayload {
+  iri: string;
+  label?: string | null;
+  labels?: LiteralRecord[];
+  comments?: LiteralRecord[];
+  definitions?: LiteralRecord[];
+  prefLabels?: LiteralRecord[];
+  altLabels?: LiteralRecord[];
+  parents?: string[];
+  deprecated?: boolean;
+}
+
+export interface ObjectPropertySummary {
+  iri: string;
+  label: string;
+  definition: string | null;
+  domain: string[];
+  range: string[];
+  functional: boolean;
+  symmetric: boolean;
+  transitive: boolean;
+}
+
+export interface ObjectPropertyUpsertPayload {
+  iri: string;
+  label?: string | null;
+  labels?: LiteralRecord[];
+  definitions?: LiteralRecord[];
+  domain?: string[];
+  range?: string[];
+  functional?: boolean;
+  inverseFunctional?: boolean;
+  symmetric?: boolean;
+  asymmetric?: boolean;
+  transitive?: boolean;
+  reflexive?: boolean;
+  irreflexive?: boolean;
+}
+
+export interface DatatypePropertySummary {
+  iri: string;
+  label: string;
+  definition: string | null;
+  domain: string[];
+  range: string[];
+  functional: boolean;
+}
+
+export interface DatatypePropertyUpsertPayload {
+  iri: string;
+  label?: string | null;
+  labels?: LiteralRecord[];
+  definitions?: LiteralRecord[];
+  domain?: string[];
+  range?: string[];
+  functional?: boolean;
+}
+
 export interface ShaclViolation {
   focusNode?: string;
   resultPath?: string;
@@ -139,6 +209,46 @@ export const api = {
       },
     ),
   listClasses: (slug: string) => request<ClassNode[]>(`/api/v1/ontologies/${slug}/classes`),
+  getClass: (slug: string, iri: string) =>
+    request<ClassDetail>(
+      `/api/v1/ontologies/${slug}/classes/detail?iri=${encodeURIComponent(iri)}`,
+    ),
+  upsertClass: (slug: string, payload: ClassUpsertPayload) =>
+    request<ClassDetail>(`/api/v1/ontologies/${slug}/classes`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  deleteClass: (slug: string, iri: string) =>
+    request<void>(
+      `/api/v1/ontologies/${slug}/classes?iri=${encodeURIComponent(iri)}`,
+      { method: "DELETE" },
+    ),
+  listObjectProperties: (slug: string) =>
+    request<ObjectPropertySummary[]>(`/api/v1/ontologies/${slug}/object-properties`),
+  upsertObjectProperty: (slug: string, payload: ObjectPropertyUpsertPayload) =>
+    request<{ iri: string }>(`/api/v1/ontologies/${slug}/object-properties`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  deleteObjectProperty: (slug: string, iri: string) =>
+    request<void>(
+      `/api/v1/ontologies/${slug}/object-properties?iri=${encodeURIComponent(iri)}`,
+      { method: "DELETE" },
+    ),
+  listDatatypeProperties: (slug: string) =>
+    request<DatatypePropertySummary[]>(
+      `/api/v1/ontologies/${slug}/datatype-properties`,
+    ),
+  upsertDatatypeProperty: (slug: string, payload: DatatypePropertyUpsertPayload) =>
+    request<{ iri: string }>(`/api/v1/ontologies/${slug}/datatype-properties`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  deleteDatatypeProperty: (slug: string, iri: string) =>
+    request<void>(
+      `/api/v1/ontologies/${slug}/datatype-properties?iri=${encodeURIComponent(iri)}`,
+      { method: "DELETE" },
+    ),
   deleteOntology: (slug: string) =>
     request<void>(`/api/v1/ontologies/${slug}`, { method: "DELETE" }),
   getShapes: (slug: string) =>

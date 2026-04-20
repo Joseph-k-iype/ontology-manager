@@ -7,7 +7,7 @@
  */
 
 import dagre from "dagre";
-import type { Edge, Node } from "@xyflow/react";
+import { Position, type Edge, type Node } from "@xyflow/react";
 
 export interface DagreOptions {
   rankdir?: "TB" | "LR" | "BT" | "RL";
@@ -17,11 +17,11 @@ export interface DagreOptions {
   nodeHeight?: number;
 }
 
-export function dagreLayout<NData = unknown, EData = unknown>(
-  nodes: Node<NData>[],
-  edges: Edge<EData>[],
+export function dagreLayout(
+  nodes: Node[],
+  edges: Edge[],
   opts: DagreOptions = {},
-): { nodes: Node<NData>[]; edges: Edge<EData>[] } {
+): { nodes: Node[]; edges: Edge[] } {
   const g = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
   const rankdir = opts.rankdir ?? "TB";
   g.setGraph({
@@ -41,18 +41,19 @@ export function dagreLayout<NData = unknown, EData = unknown>(
   }
   dagre.layout(g);
 
+  const target = rankdir === "TB" ? Position.Top : Position.Left;
+  const source = rankdir === "TB" ? Position.Bottom : Position.Right;
+
   return {
     nodes: nodes.map((n) => {
       const pos = g.node(n.id);
-      return pos
-        ? {
-            ...n,
-            position: { x: pos.x - w / 2, y: pos.y - h / 2 },
-            // Keep positions stable on re-render; consumers can override.
-            targetPosition: rankdir === "TB" ? "top" : "left",
-            sourcePosition: rankdir === "TB" ? "bottom" : "right",
-          } as Node<NData>
-        : n;
+      if (!pos) return n;
+      return {
+        ...n,
+        position: { x: pos.x - w / 2, y: pos.y - h / 2 },
+        targetPosition: target,
+        sourcePosition: source,
+      };
     }),
     edges,
   };

@@ -14,7 +14,6 @@ from typing import Any
 import pytest
 
 from app.core_ontology.anchor import (
-    AnchorEdge,
     AnchorRepo,
     auto_anchor_spoke,
 )
@@ -221,7 +220,7 @@ async def test_anchor_rehome_flips_source(repo: AnchorRepo) -> None:
 
 
 @pytest.mark.asyncio
-async def test_auto_anchor_finds_spoke_roots(repo: AnchorRepo, tmp_path: Path) -> None:
+async def test_auto_anchor_finds_spoke_roots(repo: AnchorRepo) -> None:
     falkor = FakeFalkor()
     falkor.seed_class("onto:clinical-care", "ex:Person")  # root 1
     falkor.seed_class("onto:clinical-care", "ex:Patient", parent_iri="ex:Person")
@@ -241,9 +240,7 @@ async def test_auto_anchor_finds_spoke_roots(repo: AnchorRepo, tmp_path: Path) -
 
 
 @pytest.mark.asyncio
-async def test_auto_anchor_skips_owl_thing_and_core(
-    repo: AnchorRepo, tmp_path: Path
-) -> None:
+async def test_auto_anchor_skips_owl_thing_and_core(repo: AnchorRepo) -> None:
     falkor = FakeFalkor()
     falkor.seed_class("onto:x", "http://www.w3.org/2002/07/owl#Thing")
     falkor.seed_class("onto:x", THING_IRI)
@@ -259,9 +256,7 @@ async def test_auto_anchor_skips_owl_thing_and_core(
 
 
 @pytest.mark.asyncio
-async def test_auto_anchor_idempotent_on_reimport(
-    repo: AnchorRepo, tmp_path: Path
-) -> None:
+async def test_auto_anchor_idempotent_on_reimport(repo: AnchorRepo) -> None:
     falkor = FakeFalkor()
     falkor.seed_class("onto:x", "ex:Root")
     a = await auto_anchor_spoke(

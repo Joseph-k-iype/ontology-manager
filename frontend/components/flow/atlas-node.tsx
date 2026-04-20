@@ -9,7 +9,7 @@ export type AtlasNodeData = ThingTreeNode & {
   projectColor?: string;
 };
 
-function AtlasNodeInner({ data, selected }: NodeProps<{ data: AtlasNodeData }>) {
+function AtlasNodeInner({ data, selected }: NodeProps) {
   const d = data as unknown as AtlasNodeData;
   const isCore = d.source === "core";
   const isHub = d.source === "hub";

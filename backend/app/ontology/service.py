@@ -494,6 +494,52 @@ class OntologyService:
         ont = await self.get_by_slug(slug)
         await self._falkor.query(ont.graph_key(), delete_datatype_property(), {"iri": iri})
 
+    async def list_object_properties(self, slug: str) -> list[dict[str, Any]]:
+        ont = await self.get_by_slug(slug)
+        rows = await self._falkor.query(
+            ont.graph_key(),
+            "MATCH (p:ObjectProperty) "
+            "RETURN p.iri AS iri, p.label AS label, p.definitionsJson AS definitions, "
+            "p.domain AS domain, p.range AS range, "
+            "coalesce(p.functional, false) AS functional, "
+            "coalesce(p.symmetric, false) AS symmetric, "
+            "coalesce(p.transitive, false) AS transitive",
+        )
+        return [
+            {
+                "iri": r["iri"],
+                "label": r.get("label") or _local(r["iri"]),
+                "definition": _first_value(r.get("definitions")),
+                "domain": list(r.get("domain") or []),
+                "range": list(r.get("range") or []),
+                "functional": bool(r.get("functional")),
+                "symmetric": bool(r.get("symmetric")),
+                "transitive": bool(r.get("transitive")),
+            }
+            for r in rows
+        ]
+
+    async def list_datatype_properties(self, slug: str) -> list[dict[str, Any]]:
+        ont = await self.get_by_slug(slug)
+        rows = await self._falkor.query(
+            ont.graph_key(),
+            "MATCH (p:DatatypeProperty) "
+            "RETURN p.iri AS iri, p.label AS label, p.definitionsJson AS definitions, "
+            "p.domain AS domain, p.range AS range, "
+            "coalesce(p.functional, false) AS functional",
+        )
+        return [
+            {
+                "iri": r["iri"],
+                "label": r.get("label") or _local(r["iri"]),
+                "definition": _first_value(r.get("definitions")),
+                "domain": list(r.get("domain") or []),
+                "range": list(r.get("range") or []),
+                "functional": bool(r.get("functional")),
+            }
+            for r in rows
+        ]
+
     # -------- Individual CRUD --------
 
     async def upsert_individual(
