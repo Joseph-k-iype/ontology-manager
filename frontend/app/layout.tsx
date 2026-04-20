@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { Providers } from "@/lib/query-client";
 import { Atmosphere } from "@/components/atmosphere";
+import { CommandK } from "@/lib/commandK";
 
 import "./globals.css";
 
@@ -45,6 +46,7 @@ export default function RootLayout({
       <body className="relative min-h-screen overflow-x-hidden bg-parchment font-sans text-ink antialiased">
         <Atmosphere />
         <Providers>
+          <CommandK />
           <header className="relative z-10 border-b border-ink/10 backdrop-blur-[2px]">
             <nav className="container flex h-16 items-center gap-8 text-sm">
               <Link
@@ -59,9 +61,15 @@ export default function RootLayout({
                 <NavLink href="/ontologies">Ontologies</NavLink>
                 <NavLink href="/alignments">Alignments</NavLink>
                 <NavLink href="/query">Query</NavLink>
+                <NavLink href="/setup">Setup</NavLink>
               </div>
-              <div className="ml-auto hidden font-mono text-[11px] uppercase tracking-[0.18em] text-ink/50 lg:block">
-                hub · spoke · FalkorDB · RDF/OWL/SKOS
+              <div className="ml-auto hidden items-center gap-4 font-mono text-[11px] uppercase tracking-[0.18em] text-ink/50 lg:flex">
+                <span className="hidden xl:inline">
+                  hub · spoke · FalkorDB · RDF/OWL/SKOS
+                </span>
+                <kbd className="rounded border border-ink/15 bg-parchment-deep/40 px-2 py-0.5 normal-case tracking-normal text-ink/60">
+                  ⌘K
+                </kbd>
               </div>
             </nav>
           </header>

@@ -15,7 +15,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.agents import AlignmentRerankAgent, NL2CypherAgent
+from app.agents import AlignmentRerankAgent, CSVToOntologyAgent, NL2CypherAgent
 from app.alignment import AlignmentRepo, AlignmentSuggester
 from app.api import api_router
 from app.bindings import BindingRepo, BindingService
@@ -33,6 +33,7 @@ from app.ontology.service import OntologyService
 from app.projects.service import ProjectService
 from app.query import CypherExecutor
 from app.reasoner import Materializer
+from app.search import PaletteService
 from app.shacl.service import ShaclService
 
 log = get_logger(__name__)
@@ -143,6 +144,12 @@ async def lifespan(app: FastAPI):
     )
     app.state.binding_repo = binding_repo
     app.state.binding_service = binding_service
+
+    palette_service = PaletteService(falkor=falkor, ontology=ontology_service)
+    app.state.palette_service = palette_service
+
+    csv_to_ontology_agent = CSVToOntologyAgent(config=config, llm=llm)
+    app.state.csv_to_ontology_agent = csv_to_ontology_agent
 
     try:
         yield

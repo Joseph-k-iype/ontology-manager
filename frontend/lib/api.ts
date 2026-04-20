@@ -418,9 +418,19 @@ export const projectsApi = {
     const qs = workspaceId !== undefined ? `?workspace_id=${workspaceId}` : "";
     return request<ProjectSummary[]>(`/api/v1/projects${qs}`);
   },
+  create: (payload: { slug: string; name: string; description?: string | null; workspaceId?: number | null }) =>
+    request<ProjectSummary>(`/api/v1/projects`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   listOntologies: (projectId: number) =>
     request<{ id: number; projectId: number; ontologySlug: string; role: string; createdAt: string }[]>(
       `/api/v1/projects/${projectId}/ontologies`,
+    ),
+  attachOntology: (projectId: number, ontologySlug: string, role: "hub" | "spoke" | "reference") =>
+    request<{ id: number; projectId: number; ontologySlug: string; role: string; createdAt: string }>(
+      `/api/v1/projects/${projectId}/ontologies`,
+      { method: "POST", body: JSON.stringify({ ontologySlug, role }) },
     ),
 };
 
@@ -630,5 +640,51 @@ export const queryApi = {
     request<CypherQueryResult>(`/api/v1/query/cypher`, {
       method: "POST",
       body: JSON.stringify({ slug, cypher }),
+    }),
+};
+
+export interface PaletteHit {
+  kind: "class" | "concept" | "individual" | "ontology" | "other";
+  ontologySlug: string | null;
+  iri: string;
+  label: string;
+  subtitle: string | null;
+  score: number;
+}
+
+export const searchApi = {
+  palette: (q: string, limit = 20) =>
+    request<PaletteHit[]>(
+      `/api/v1/search/palette?q=${encodeURIComponent(q)}&limit=${limit}`,
+    ),
+};
+
+export interface CSVProposalPredicate {
+  predicateLocal: string;
+  column: string;
+  datatype: string | null;
+  description: string;
+}
+
+export interface CSVProposal {
+  classLocal: string;
+  classLabel: string;
+  classDefinition: string;
+  iriTemplate: string;
+  pkColumn: string;
+  labelColumn: string | null;
+  predicates: CSVProposalPredicate[];
+  error: string | null;
+}
+
+export const ingestApi = {
+  csvToOntology: (payload: {
+    csvPath: string;
+    namespace?: string;
+    sampleRows?: number;
+  }) =>
+    request<CSVProposal>(`/api/v1/ingest/csv-to-ontology`, {
+      method: "POST",
+      body: JSON.stringify(payload),
     }),
 };
