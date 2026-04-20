@@ -214,12 +214,105 @@ export interface ActivityRecord {
   type: string;
   targetSlug: string | null;
   targetIri: string | null;
+  projectId: number | null;
+  datasourceId: number | null;
   actor: string;
   role: string | null;
   startedAt: string;
   endedAt: string;
   payload: Record<string, unknown>;
 }
+
+// ---------- Phase 10: Core / Thing Atlas ----------
+
+export interface CoreClass {
+  iri: string;
+  label: string;
+  definition: string;
+  parent: string | null;
+}
+
+export interface ThingTreeNode {
+  iri: string;
+  label: string | null;
+  definition: string | null;
+  slug: string;
+  source: "core" | "spoke" | "hub";
+  projectIds: number[];
+  depth: number;
+}
+
+export interface ThingTreeEdge {
+  parentIri: string;
+  childIri: string;
+  source: "core" | "subclass" | "auto-anchor" | "user-anchor";
+}
+
+export interface ThingTreeResponse {
+  rootIri: string;
+  projectId: number | null;
+  depthLimit: number | null;
+  nodeLimit: number | null;
+  nodes: ThingTreeNode[];
+  edges: ThingTreeEdge[];
+}
+
+export interface AnchorEdge {
+  id: number;
+  spokeSlug: string;
+  childIri: string;
+  thingIri: string;
+  source: string;
+  activityIri: string | null;
+  createdAt: string;
+}
+
+export const coreApi = {
+  listCoreClasses: () => request<CoreClass[]>("/api/v1/core/classes"),
+  getThingTree: (params: { projectId?: number; depth?: number; limit?: number } = {}) => {
+    const q = new URLSearchParams();
+    if (params.projectId !== undefined) q.set("projectId", String(params.projectId));
+    if (params.depth !== undefined) q.set("depth", String(params.depth));
+    if (params.limit !== undefined) q.set("limit", String(params.limit));
+    const qs = q.toString();
+    return request<ThingTreeResponse>(
+      `/api/v1/core/thing-tree${qs ? `?${qs}` : ""}`,
+    );
+  },
+  rehomeAnchor: (spokeSlug: string, childIri: string, thingIri: string) =>
+    request<AnchorEdge>(
+      `/api/v1/core/anchors/${encodeURIComponent(spokeSlug)}`,
+      {
+        method: "POST",
+        body: JSON.stringify({ childIri, thingIri }),
+      },
+    ),
+  listAnchors: (spokeSlug: string) =>
+    request<AnchorEdge[]>(
+      `/api/v1/core/anchors/${encodeURIComponent(spokeSlug)}`,
+    ),
+};
+
+export interface ProjectSummary {
+  id: number;
+  workspaceId: number;
+  slug: string;
+  name: string;
+  description: string | null;
+  ownerActor: string;
+  createdAt: string;
+}
+
+export const projectsApi = {
+  list: (workspaceId?: number) => {
+    const qs = workspaceId !== undefined ? `?workspace_id=${workspaceId}` : "";
+    return request<ProjectSummary[]>(`/api/v1/projects${qs}`);
+  },
+  listOntologies: (projectId: number) =>
+    request<{ id: number; projectId: number; ontologySlug: string; role: string; createdAt: string }[]>(
+      `/api/v1/projects/${projectId}/ontologies`,
+    ),
+};
 
 export interface VersionRecord {
   id: number;

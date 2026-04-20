@@ -21,6 +21,7 @@ from app.api import api_router
 from app.config import get_config, get_settings
 from app.core.logging import configure_logging, get_logger
 from app.core.security import RateLimitMiddleware, SecurityHeadersMiddleware
+from app.core_ontology import AnchorRepo, ThingTreeBuilder, seed_core_workspace
 from app.embedding import EmbeddingService
 from app.falkor.client import FalkorClient
 from app.governance.prov import ProvService
@@ -70,6 +71,17 @@ async def lifespan(app: FastAPI):
     project_service.set_prov(prov_service)
     await project_service.init_schema()
 
+    anchor_repo = AnchorRepo(sqlite_path=SQLITE_PATH)
+    await anchor_repo.init_schema()
+    ontology_service.set_anchor_repo(anchor_repo)
+    await seed_core_workspace(falkor)
+    thing_tree_builder = ThingTreeBuilder(
+        falkor=falkor,
+        ontology_service=ontology_service,
+        project_service=project_service,
+        anchor_repo=anchor_repo,
+    )
+
     materializer = Materializer(falkor=falkor, ontology=ontology_service)
     materializer.set_prov(prov_service)
 
@@ -118,6 +130,8 @@ async def lifespan(app: FastAPI):
     app.state.alignment_suggester = alignment_suggester
     app.state.prov_service = prov_service
     app.state.project_service = project_service
+    app.state.anchor_repo = anchor_repo
+    app.state.thing_tree_builder = thing_tree_builder
 
     try:
         yield

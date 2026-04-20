@@ -55,6 +55,7 @@ export default function RootLayout({
                 <span className="font-light text-ink/70">Utility</span>
               </Link>
               <div className="hidden items-center gap-6 md:flex">
+                <NavLink href="/atlas">Atlas</NavLink>
                 <NavLink href="/ontologies">Ontologies</NavLink>
                 <NavLink href="/alignments">Alignments</NavLink>
                 <NavLink href="/query">Query</NavLink>

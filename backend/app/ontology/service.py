@@ -90,10 +90,15 @@ class OntologyService:
         self._mapper = RDFToLPGMapper(falkor)
         self._serializer = LPGToRDFSerializer(falkor)
         self._prov: Any = None
+        self._anchor_repo: Any = None
 
     def set_prov(self, prov: Any) -> None:
         """Attach the PROV-O recorder; no-op if unset (e.g. in tests)."""
         self._prov = prov
+
+    def set_anchor_repo(self, anchor_repo: Any) -> None:
+        """Attach the workspace AnchorRepo so imports auto-anchor to :Thing."""
+        self._anchor_repo = anchor_repo
 
     async def _record_prov(
         self,
@@ -232,6 +237,20 @@ class OntologyService:
         stats = await self._mapper.import_graph(
             ont.graph_key(), rdf, source=source or ontology_iri or slug
         )
+
+        # Phase 10: auto-anchor spoke roots to :Thing so everything rolls up.
+        if self._anchor_repo is not None and role in ("spoke", "hub"):
+            try:
+                from app.core_ontology.anchor import auto_anchor_spoke
+
+                await auto_anchor_spoke(
+                    falkor=self._falkor,
+                    anchor_repo=self._anchor_repo,
+                    spoke_slug=slug,
+                    spoke_graph_key=ont.graph_key(),
+                )
+            except Exception as exc:  # noqa: BLE001
+                log.warning("auto_anchor.failed", slug=slug, err=str(exc))
         return ont, stats
 
     async def export_rdf(self, slug: str, format: str = "turtle") -> bytes:
