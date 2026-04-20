@@ -688,3 +688,118 @@ export const ingestApi = {
       body: JSON.stringify(payload),
     }),
 };
+
+// ---------- Phase 14: glossary / impact / executive dashboard ----------
+
+export type GlossaryStatusValue = "proposed" | "approved" | "deprecated";
+
+export interface GlossaryTerm {
+  iri: string;
+  kind: "class" | "concept";
+  ontologySlug: string;
+  label: string;
+  definition: string | null;
+  prefLabels: string[];
+  altLabels: string[];
+  status: GlossaryStatusValue;
+  steward: string | null;
+  note: string | null;
+  updatedAt: string | null;
+}
+
+export const glossaryApi = {
+  list: (params: {
+    q?: string;
+    status?: GlossaryStatusValue;
+    ontology?: string;
+    kind?: "class" | "concept";
+  } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set("q", params.q);
+    if (params.status) qs.set("status", params.status);
+    if (params.ontology) qs.set("ontology", params.ontology);
+    if (params.kind) qs.set("kind", params.kind);
+    const q = qs.toString();
+    return request<GlossaryTerm[]>(`/api/v1/glossary${q ? `?${q}` : ""}`);
+  },
+  setStatus: (termIri: string, status: GlossaryStatusValue, note?: string | null) =>
+    request<GlossaryTerm>(
+      `/api/v1/glossary/status?termIri=${encodeURIComponent(termIri)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ status, note: note ?? null }),
+      },
+    ),
+  exportCsvUrl: (params: { q?: string; status?: GlossaryStatusValue; ontology?: string } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set("q", params.q);
+    if (params.status) qs.set("status", params.status);
+    if (params.ontology) qs.set("ontology", params.ontology);
+    const q = qs.toString();
+    return `${BASE_URL}/api/v1/glossary/export.csv${q ? `?${q}` : ""}`;
+  },
+};
+
+export interface ImpactDep {
+  kind:
+    | "subclass"
+    | "individual"
+    | "object_property"
+    | "datatype_property"
+    | "binding"
+    | "alignment";
+  iri: string;
+  label: string | null;
+  detail: string | null;
+}
+
+export interface ImpactReport {
+  classIri: string;
+  ontologySlug: string;
+  counts: Record<string, number>;
+  total: number;
+  deps: ImpactDep[];
+  warnings: string[];
+}
+
+export const impactApi = {
+  analyzeClass: (ontology: string, iri: string, detailLimit = 25) => {
+    const qs = new URLSearchParams({
+      ontology,
+      iri,
+      detailLimit: String(detailLimit),
+    });
+    return request<ImpactReport>(`/api/v1/impact/class?${qs.toString()}`);
+  },
+};
+
+export interface ProjectSnapshot {
+  projectId: number;
+  name: string;
+  slug: string;
+  ontologies: string[];
+  bindings: number;
+  lastIngest: string | null;
+  healthyIngests: number;
+  failedIngests: number;
+}
+
+export interface DashboardSummary {
+  projects: number;
+  ontologies: Record<string, number>;
+  classes: number;
+  individuals: number;
+  bindings: number;
+  alignments: Record<string, number>;
+  glossary: Record<string, number>;
+  ingest: Record<string, number>;
+  recentActivities: ActivityRecord[];
+  perProject: ProjectSnapshot[];
+}
+
+export const dashboardApi = {
+  summary: (activityLimit = 25) =>
+    request<DashboardSummary>(
+      `/api/v1/exec/summary?activityLimit=${activityLimit}`,
+    ),
+};

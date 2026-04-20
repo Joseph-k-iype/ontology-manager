@@ -78,18 +78,18 @@ class PaletteService:
         # Ontology name hits — cheap.
         onts = await self._ontology.list()
         for o in onts:
-            label = o.name or o.slug
-            if q_low in label.lower() or q_low in (o.slug or "").lower():
+            ont_label = getattr(o, "label", None) or getattr(o, "name", None) or o.slug
+            role = _role_str(getattr(o, "role", None))
+            description = getattr(o, "description", None)
+            if q_low in str(ont_label).lower() or q_low in (o.slug or "").lower():
                 hits.append(
                     PaletteHit(
                         kind="ontology",
                         ontology_slug=o.slug,
                         iri=o.graph_key(),
-                        label=label,
-                        subtitle=f"{o.role.value} · {o.stats.classes} classes"
-                        if hasattr(o, "stats") and o.stats
-                        else o.role.value,
-                        score=_match_score(q, label, o.description),
+                        label=str(ont_label),
+                        subtitle=role,
+                        score=_match_score(q, str(ont_label), description),
                     )
                 )
 
@@ -148,6 +148,13 @@ class PaletteService:
             if len(out) >= limit:
                 break
         return out
+
+
+def _role_str(role: Any) -> str:
+    if role is None:
+        return ""
+    value = getattr(role, "value", None)
+    return str(value) if value is not None else str(role)
 
 
 def _local_name(iri: str) -> str:

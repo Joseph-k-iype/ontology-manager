@@ -23,10 +23,13 @@ from app.config import get_config, get_settings
 from app.core.logging import configure_logging, get_logger
 from app.core.security import RateLimitMiddleware, SecurityHeadersMiddleware
 from app.core_ontology import AnchorRepo, ThingTreeBuilder, seed_core_workspace
+from app.dashboard import DashboardService
 from app.embedding import EmbeddingService
 from app.falkor.client import FalkorClient
+from app.glossary import GlossaryRepo, GlossaryService
 from app.governance.prov import ProvService
 from app.governance.versions import VersionService
+from app.impact import ImpactService
 from app.llm import LLMClient
 from app.llm.schema_context import SchemaContextBuilder
 from app.ontology.service import OntologyService
@@ -150,6 +153,31 @@ async def lifespan(app: FastAPI):
 
     csv_to_ontology_agent = CSVToOntologyAgent(config=config, llm=llm)
     app.state.csv_to_ontology_agent = csv_to_ontology_agent
+
+    glossary_repo = GlossaryRepo(sqlite_path=SQLITE_PATH)
+    await glossary_repo.init_schema()
+    glossary_service = GlossaryService(
+        falkor=falkor,
+        ontology=ontology_service,
+        repo=glossary_repo,
+        prov=prov_service,
+    )
+    app.state.glossary_repo = glossary_repo
+    app.state.glossary_service = glossary_service
+
+    impact_service = ImpactService(falkor=falkor, binding_repo=binding_repo)
+    app.state.impact_service = impact_service
+
+    dashboard_service = DashboardService(
+        falkor=falkor,
+        ontology=ontology_service,
+        project=project_service,
+        binding_repo=binding_repo,
+        alignment_repo=alignment_repo,
+        glossary_repo=glossary_repo,
+        prov=prov_service,
+    )
+    app.state.dashboard_service = dashboard_service
 
     try:
         yield

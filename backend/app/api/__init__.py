@@ -6,7 +6,10 @@ from app.api.activities import router as activities_router
 from app.api.alignments import router as alignments_router
 from app.api.bindings import router as bindings_router
 from app.api.core import router as core_router
+from app.api.dashboard import router as dashboard_router
+from app.api.glossary import router as glossary_router
 from app.api.health import router as health_router
+from app.api.impact import router as impact_router
 from app.api.ingest import router as ingest_router
 from app.api.ontologies import router as ontologies_router
 from app.api.projects import router as projects_router
@@ -30,5 +33,8 @@ api_router.include_router(core_router)
 api_router.include_router(bindings_router)
 api_router.include_router(search_router)
 api_router.include_router(ingest_router)
+api_router.include_router(glossary_router)
+api_router.include_router(impact_router)
+api_router.include_router(dashboard_router)
 
 __all__ = ["api_router"]

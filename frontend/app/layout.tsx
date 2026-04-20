@@ -61,6 +61,8 @@ export default function RootLayout({
                 <NavLink href="/ontologies">Ontologies</NavLink>
                 <NavLink href="/alignments">Alignments</NavLink>
                 <NavLink href="/query">Query</NavLink>
+                <NavLink href="/glossary">Glossary</NavLink>
+                <NavLink href="/exec">Exec</NavLink>
                 <NavLink href="/setup">Setup</NavLink>
               </div>
               <div className="ml-auto hidden items-center gap-4 font-mono text-[11px] uppercase tracking-[0.18em] text-ink/50 lg:flex">
