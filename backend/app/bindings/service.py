@@ -22,8 +22,11 @@ from app.bindings.models import (
 )
 from app.bindings.repo import BindingRepo
 from app.connectors.base import Connector
+from app.connectors.bigquery import BigQueryConnector
 from app.connectors.csv_connector import CSVConnector
+from app.connectors.databricks import DatabricksConnector
 from app.connectors.postgres import PostgresConnector
+from app.connectors.rest import RESTConnector
 from app.falkor.client import FalkorClient
 from app.projects.service import ProjectService
 
@@ -213,16 +216,19 @@ class BindingService:
         ds = await self._projects.get_datasource(datasource_id)
         db = await self._projects.get_database(ds.database_id)
         engine = db.engine
+        dsn = self._secrets.resolve(
+            secret_ref=ds.conn_uri_secret_ref, env_var=ds.secret_env_var
+        )
         if engine == "csv":
-            path = self._secrets.resolve(
-                secret_ref=ds.conn_uri_secret_ref, env_var=ds.secret_env_var
-            )
-            return CSVConnector(path)
+            return CSVConnector(dsn)
         if engine == "postgres":
-            dsn = self._secrets.resolve(
-                secret_ref=ds.conn_uri_secret_ref, env_var=ds.secret_env_var
-            )
             return PostgresConnector(dsn)
+        if engine == "databricks":
+            return DatabricksConnector(dsn)
+        if engine == "bigquery":
+            return BigQueryConnector(dsn)
+        if engine == "rest":
+            return RESTConnector(dsn)
         raise ValueError(f"unsupported engine for binding: {engine}")
 
 

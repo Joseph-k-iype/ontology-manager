@@ -9,13 +9,19 @@ installed.
 """
 
 from app.connectors.base import ColumnInfo, Connector, SchemaInfo
+from app.connectors.bigquery import BigQueryConnector
 from app.connectors.csv_connector import CSVConnector
+from app.connectors.databricks import DatabricksConnector
 from app.connectors.postgres import PostgresConnector
+from app.connectors.rest import RESTConnector
 
 __all__ = [
     "ColumnInfo",
     "Connector",
     "SchemaInfo",
+    "BigQueryConnector",
     "CSVConnector",
+    "DatabricksConnector",
     "PostgresConnector",
+    "RESTConnector",
 ]
