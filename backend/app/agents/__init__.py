@@ -7,6 +7,11 @@ langgraph), so the package __init__ tolerates a missing import and
 re-exports only what's importable.
 """
 
+from app.agents.authoring_assistant import (
+    AuthoringAssistantAgent,
+    AuthoringChange,
+    AuthoringProposal,
+)
 from app.agents.csv_to_ontology import (
     CSVProposal,
     CSVToOntologyAgent,
@@ -14,6 +19,9 @@ from app.agents.csv_to_ontology import (
 )
 
 __all__ = [
+    "AuthoringAssistantAgent",
+    "AuthoringChange",
+    "AuthoringProposal",
     "CSVProposal",
     "CSVToOntologyAgent",
     "PredicateProposal",

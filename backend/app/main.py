@@ -15,10 +15,16 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.agents import AlignmentRerankAgent, CSVToOntologyAgent, NL2CypherAgent
+from app.agents import (
+    AlignmentRerankAgent,
+    AuthoringAssistantAgent,
+    CSVToOntologyAgent,
+    NL2CypherAgent,
+)
 from app.alignment import AlignmentRepo, AlignmentSuggester
 from app.api import api_router
 from app.bindings import BindingRepo, BindingService
+from app.catalog import CatalogRepo, CatalogService
 from app.config import get_config, get_settings
 from app.core.logging import configure_logging, get_logger
 from app.core.security import RateLimitMiddleware, SecurityHeadersMiddleware
@@ -30,6 +36,7 @@ from app.glossary import GlossaryRepo, GlossaryService
 from app.governance.prov import ProvService
 from app.governance.versions import VersionService
 from app.impact import ImpactService
+from app.lineage import LineageService
 from app.llm import LLMClient
 from app.llm.schema_context import SchemaContextBuilder
 from app.ontology.service import OntologyService
@@ -178,6 +185,22 @@ async def lifespan(app: FastAPI):
         prov=prov_service,
     )
     app.state.dashboard_service = dashboard_service
+
+    catalog_repo = CatalogRepo(sqlite_path=SQLITE_PATH)
+    await catalog_repo.init_schema()
+    catalog_service = CatalogService(repo=catalog_repo, prov=prov_service)
+    app.state.catalog_repo = catalog_repo
+    app.state.catalog_service = catalog_service
+
+    lineage_service = LineageService(
+        falkor=falkor, binding_repo=binding_repo, prov=prov_service
+    )
+    app.state.lineage_service = lineage_service
+
+    authoring_assistant = AuthoringAssistantAgent(
+        config=config, llm=llm, ontology=ontology_service
+    )
+    app.state.authoring_assistant = authoring_assistant
 
     try:
         yield
